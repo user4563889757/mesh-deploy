@@ -5,6 +5,18 @@ set -uo pipefail
 API="${MESH_CLUSTER_API:-http://127.0.0.1:9094}"
 cmd="${1:-info}"
 
+# Optional basic auth, set by scripts/cluster-auth.sh.
+AUTH=()
+if [ -z "${CLUSTER_USER:-}" ] && [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+if [ -n "${CLUSTER_USER:-}" ] && [ -n "${CLUSTER_PASSWORD:-}" ]; then
+  AUTH=(-u "$CLUSTER_USER:$CLUSTER_PASSWORD")
+fi
+
 usage() {
   cat <<'USAGE'
 usage: join.sh <command>
@@ -18,7 +30,7 @@ USAGE
 }
 
 die() { echo "join: $*" >&2; exit 1; }
-need_api() { curl -sf --max-time 5 "$API/id" >/dev/null || die "cluster API unreachable at $API"; }
+need_api() { curl -sf --max-time 5 ${AUTH[@]+"${AUTH[@]}"} "$API/id" >/dev/null || die "cluster API unreachable at $API"; }
 
 # ipfs-cluster 1.x has no "peers add" endpoint (POST /peers returns
 # "failed to find any peer in table"). Membership is bootstrapped from
@@ -35,7 +47,7 @@ case "$cmd" in
   -h|--help|help) usage; exit 0 ;;
   info)
     need_api
-    curl -s --max-time 5 "$API/id" | python3 -c '
+    curl -s --max-time 5 ${AUTH[@]+"${AUTH[@]}"} "$API/id" | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
 print("peer id :", d.get("id"))
@@ -46,7 +58,7 @@ print("peers   :", len(d.get("cluster_peers", [])))
     ;;
   peers)
     need_api
-    curl -s --max-time 5 "$API/peers" | python3 -c '
+    curl -s --max-time 5 ${AUTH[@]+"${AUTH[@]}"} "$API/peers" | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
 rows = d if isinstance(d, list) else [d]
@@ -68,7 +80,7 @@ for p in rows:
     fi
     for _ in 1 2 3 4 5 6 7 8 9 10; do
       sleep 3
-      n=$(curl -s --max-time 5 "$API/id" | python3 -c 'import json,sys;print(len(json.load(sys.stdin).get("cluster_peers",[])))' 2>/dev/null || echo 0)
+      n=$(curl -s --max-time 5 ${AUTH[@]+"${AUTH[@]}"} "$API/id" | python3 -c 'import json,sys;print(len(json.load(sys.stdin).get("cluster_peers",[])))' 2>/dev/null || echo 0)
       [ "${n:-0}" -ge 2 ] && { echo "join: now seeing $n peers"; exit 0; }
     done
     echo "join: still seeing 1 peer; check that $target is reachable on tcp/9096" >&2

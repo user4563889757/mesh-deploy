@@ -57,9 +57,16 @@ fi
 if [ -f .env ]; then
   say "keeping existing .env"
 else
+  RUSER="mesh"
+  RPASS="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   umask 077
-  printf 'CLUSTER_SECRET=%s\nMESH_HTTP_PORT=%s\n' "$SECRET" "$PORT" > .env
-  say "wrote .env (mode 600)"
+  {
+    printf 'CLUSTER_SECRET=%s\n' "$SECRET"
+    printf 'MESH_HTTP_PORT=%s\n' "$PORT"
+    printf 'CLUSTER_USER=%s\n' "$RUSER"
+    printf 'CLUSTER_PASSWORD=%s\n' "$RPASS"
+  } > .env
+  say "wrote .env (mode 600, includes cluster REST credentials)"
 fi
 
 mkdir -p yggdrasil
@@ -84,6 +91,11 @@ if [ "$START" -eq 1 ]; then
     sleep 2
   done
   [ "$ok" -eq 1 ] && say "gateway is up" || say "gateway did not answer yet: $DC logs caddy"
+
+  say "enabling cluster REST authentication"
+  ./scripts/cluster-auth.sh >/dev/null 2>&1 \
+    && say "cluster REST requires basic auth (credentials in .env)" \
+    || say "cluster REST auth not enabled (see scripts/cluster-auth.sh --help)"
 fi
 
 cat <<TIP
