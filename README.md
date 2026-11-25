@@ -51,6 +51,13 @@ Join an existing cluster with `scripts/join.sh` (curl only, no extra binaries):
 New nodes must use the same `CLUSTER_SECRET`; pass `--secret <hex>` to
 `install.sh` or copy the value into `.env` before starting.
 
+`add` does not use a REST endpoint: ipfs-cluster 1.x has no `peers add`
+(`POST /peers` answers "failed to find any peer in table"). It writes the
+multiaddr into `cluster.peer_addresses` in the cluster's `service.json` and
+restarts the service, then waits up to 30 s for `peers` to show two nodes.
+The join must be reachable on tcp/9096 — publish that port on the other node
+and use its public address, not a container-local one.
+
 ## Deploy a site
 
 ```sh

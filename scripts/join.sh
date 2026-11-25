@@ -12,13 +12,24 @@ usage: join.sh <command>
 commands:
   info                 show this node's cluster peer id and addresses
   peers                list peers known to this node
-  add <multiaddr|id>   add a peer, e.g. /dns4/host/tcp/9096/p2p/12D3Koo...
+  add <multiaddr>      join a peer by patching cluster.peer_addresses, e.g. /ip4/1.2.3.4/tcp/9096/p2p/12D3Koo...
   secret               print the cluster secret from .env (share only with operators you trust)
 USAGE
 }
 
 die() { echo "join: $*" >&2; exit 1; }
 need_api() { curl -sf --max-time 5 "$API/id" >/dev/null || die "cluster API unreachable at $API"; }
+
+# ipfs-cluster 1.x has no "peers add" endpoint (POST /peers returns
+# "failed to find any peer in table"). Membership is bootstrapped from
+# cluster.peer_addresses in service.json, so patch that and restart.
+patch_json() { # $1 file, $2 multiaddr, $3 = local|container
+  if [ "$3" = container ]; then
+    docker compose exec -T cluster sh -c "sed -i 's#\"peer_addresses\": \[[^]]*\]#\"peer_addresses\": [\"$2\"]#' $1"
+  else
+    sed -i "s#\"peer_addresses\": \[[^]]*\]#\"peer_addresses\": [\"$2\"]#" "$1"
+  fi
+}
 
 case "$cmd" in
   -h|--help|help) usage; exit 0 ;;
@@ -45,16 +56,23 @@ for p in rows:
     ;;
   add)
     target="${2:-}"
-    [ -n "$target" ] || die "add needs a multiaddr or peer id"
-    need_api
-    peer="${target##*/p2p/}"
-    code=$(curl -s -o /tmp/mesh-join.out -w '%{http_code}' --max-time 10 \
-      -H 'Content-Type: application/json' -d "{\"peer_id\":\"$peer\"}" "$API/peers")
-    if [ "$code" = "200" ] || [ "$code" = "204" ]; then
-      echo "join: added $peer"
+    [ -n "$target" ] || die "add needs a multiaddr, e.g. /ip4/1.2.3.4/tcp/9096/p2p/12D3Koo..."
+    case "$target" in */p2p/*) ;; *) die "multiaddr must end with /p2p/<peer-id>" ;; esac
+    if [ -n "${MESH_CLUSTER_CONFIG:-}" ]; then
+      patch_json "$MESH_CLUSTER_CONFIG" "$target" local || die "could not patch $MESH_CLUSTER_CONFIG"
+      echo "join: peer_addresses updated; restart the cluster service to connect"
     else
-      die "add failed ($code): $(head -c 200 /tmp/mesh-join.out)"
+      patch_json /data/ipfs-cluster/service.json "$target" container || die "could not patch service.json"
+      docker compose restart cluster >/dev/null || die "cluster restart failed"
+      echo "join: peer_addresses updated; cluster restarted"
     fi
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      sleep 3
+      n=$(curl -s --max-time 5 "$API/id" | python3 -c 'import json,sys;print(len(json.load(sys.stdin).get("cluster_peers",[])))' 2>/dev/null || echo 0)
+      [ "${n:-0}" -ge 2 ] && { echo "join: now seeing $n peers"; exit 0; }
+    done
+    echo "join: still seeing 1 peer; check that $target is reachable on tcp/9096" >&2
+    exit 1
     ;;
   secret)
     [ -f .env ] || die ".env not found; run install.sh first"
