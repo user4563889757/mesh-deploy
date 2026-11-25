@@ -1,0 +1,21 @@
+{
+  "name": "mesh-deploy",
+  "version": "0.1.0",
+  "description": "Publish static sites to a swarm of volunteer IPFS nodes",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "mesh-deploy": "dist/index.js" },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.7.0"
+  },
+  "optionalDependencies": {
+    "ethers": "^6.13.0"
+  }
+}

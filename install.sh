@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# mesh-deploy node installer. Usage:
+#   curl -sL https://example.org/install.sh | bash
+#   ./install.sh [--dir DIR] [--port 80] [--secret VALUE] [--no-start]
+set -euo pipefail
+
+REPO_URL="${MESH_REPO_URL:-https://github.com/mesh-deploy/mesh-deploy.git}"
+DIR="."
+PORT=80
+SECRET="${CLUSTER_SECRET:-}"
+START=1
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) DIR="$2"; shift 2 ;;
+    --port) PORT="$2"; shift 2 ;;
+    --secret) SECRET="$2"; shift 2 ;;
+    --no-start) START=0; shift ;;
+    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+say() { printf '  %s\n' "$*"; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+say "checking prerequisites"
+command -v docker >/dev/null || die "docker is required (https://docs.docker.com/engine/install/)"
+if docker compose version >/dev/null 2>&1; then
+  DC="docker compose"
+elif command -v docker-compose >/dev/null; then
+  DC="docker-compose"
+else
+  die "docker compose v2 is required"
+fi
+docker info >/dev/null 2>&1 || die "docker daemon is not running or not reachable"
+say "docker ok"
+
+for p in 4001 9094 "$PORT"; do
+  if command -v ss >/dev/null && ss -ltn "sport = :$p" 2>/dev/null | grep -q LISTEN; then
+    die "port $p is already in use"
+  fi
+done
+say "ports free"
+
+mkdir -p "$DIR"
+cd "$DIR"
+if [ ! -f docker-compose.yml ]; then
+  command -v git >/dev/null || die "git is required to fetch mesh-deploy"
+  say "fetching mesh-deploy into $(pwd)"
+  git clone --depth 1 "$REPO_URL" . >/dev/null 2>&1 || die "clone failed: $REPO_URL"
+fi
+
+if [ -z "$SECRET" ]; then
+  SECRET="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+fi
+if [ -f .env ]; then
+  say "keeping existing .env"
+else
+  umask 077
+  printf 'CLUSTER_SECRET=%s\nMESH_HTTP_PORT=%s\n' "$SECRET" "$PORT" > .env
+  say "wrote .env (mode 600)"
+fi
+
+mkdir -p yggdrasil
+if [ ! -s yggdrasil/yggdrasil.conf ]; then
+  say "generating yggdrasil config"
+  docker run --rm ghcr.io/yggdrasil-network/yggdrasil-go:latest \
+    -genconf > yggdrasil/yggdrasil.conf 2>/dev/null \
+    || die "yggdrasil genconf failed"
+fi
+say "yggdrasil config ready"
+
+if [ "$START" -eq 1 ]; then
+  say "starting services (first pull can take a few minutes)"
+  $DC up -d
+
+  say "waiting for the gateway"
+  ok=0
+  for _ in $(seq 1 60); do
+    if command -v curl >/dev/null && curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then
+      ok=1; break
+    fi
+    sleep 2
+  done
+  [ "$ok" -eq 1 ] && say "gateway is up" || say "gateway did not answer yet: $DC logs caddy"
+fi
+
+cat <<TIP
+
+mesh-deploy node ready.
+
+  dashboard : $DC ps
+  logs      : $DC logs -f ipfs-cluster
+  cluster   : docker exec ipfs-cluster ipfs-cluster-ctl peers ls
+  gateway   : http://127.0.0.1:$PORT/ipfs/<cid>/
+
+Next: point the CLI at this node with mesh.config.json, then
+  npx mesh-deploy ./site
+
+TIP

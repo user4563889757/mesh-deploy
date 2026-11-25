@@ -1,0 +1,74 @@
+name: mesh-deploy
+
+# Volunteer node: IPFS (kubo) + ipfs-cluster + Caddy gateway + Yggdrasil mesh.
+# Everything binds to localhost except the public gateway and the P2P ports.
+
+services:
+  ipfs:
+    image: ipfs/kubo:latest
+    restart: unless-stopped
+    environment:
+      IPFS_PROFILE: server
+    volumes:
+      - ./data/ipfs:/data/ipfs
+    ports:
+      - "4001:4001"      # swarm TCP
+      - "4001:4001/udp"  # swarm QUIC
+      - "127.0.0.1:5001:5001"  # RPC API for IPNS publishing (local only)
+      - "127.0.0.1:8080:8080"  # raw gateway (local only)
+    healthcheck:
+      test: ["CMD-SHELL", "ipfs id >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  cluster:
+    image: ipfs/ipfs-cluster:latest
+    restart: unless-stopped
+    depends_on:
+      ipfs:
+        condition: service_healthy
+    environment:
+      CLUSTER_PEERNAME: ${CLUSTER_PEERNAME:-volunteer}
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs/tcp/5001
+      CLUSTER_CRDT_TRUSTEDPEERS: "*"
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_MONITORPINGINTERVAL: 2s
+    volumes:
+      - ./data/cluster:/data/ipfs-cluster
+    ports:
+      - "127.0.0.1:9094:9094"  # REST API, unauthenticated: local only
+      - "9096:9096"            # cluster swarm
+    healthcheck:
+      test: ["CMD-SHELL", "ipfs-cluster-ctl id >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      ipfs:
+        condition: service_healthy
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+      - ./data/caddy-config:/config
+    ports:
+      - "${MESH_HTTP_PORT:-80}:80"
+      - "443:443"
+      - "443:443/udp"
+
+  yggdrasil:
+    image: ghcr.io/yggdrasil-network/yggdrasil-go:latest
+    restart: unless-stopped
+    command: ["sh", "-c", "grep -q '^PrivateKey' /etc/yggdrasil/yggdrasil.conf || yggdrasil -genconf > /etc/yggdrasil/yggdrasil.conf; exec yggdrasil -useconffile /etc/yggdrasil/yggdrasil.conf"]
+    volumes:
+      - ./yggdrasil/yggdrasil.conf:/etc/yggdrasil/yggdrasil.conf
+      - ./data/yggdrasil:/var/lib/yggdrasil
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun

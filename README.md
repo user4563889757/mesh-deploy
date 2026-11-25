@@ -1,0 +1,120 @@
+# mesh-deploy
+
+Publish static sites to a swarm of volunteer nodes instead of one cloud account.
+Content is addressed by CID, served over IPFS by any node that has it, and can be
+reached through Handshake or ENS names you already own.
+
+Two halves:
+
+| Half | What it is | Who runs it |
+| --- | --- | --- |
+| **Node** | Docker stack: kubo (IPFS), ipfs-cluster, Caddy gateway, Yggdrasil mesh | volunteers |
+| **CLI** | `mesh-deploy ./site` — build, pin, publish, name | site owners |
+
+No accounts, no API keys, no billing. A node is ~4 containers and a port.
+
+## Run a node
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/you/mesh-deploy/main/install.sh | sh
+```
+
+The installer checks Docker and the Compose v2 plugin, refuses to continue if
+port 80, 443, 4001 or 9094 is already taken, generates a cluster secret and a
+Yggdrasil keypair, then starts everything and waits for the gateway to answer.
+
+Useful flags: `--dir <path>` (install location, default `./mesh-deploy`),
+`--port <n>` (public HTTP port, default 80), `--no-start`, `--secret <hex>`.
+
+Once it is up:
+
+```sh
+docker compose ps
+docker compose logs -f ipfs-cluster
+docker compose exec cluster ipfs-cluster-ctl peers ls
+curl http://127.0.0.1/healthz
+```
+
+A site is then reachable at `http://<your-host>/ipfs/<cid>/` and, once published,
+`http://<your-host>/ipns/<name>/`. The cluster and kubo admin ports (9094, 5001,
+8080) are bound to 127.0.0.1 on purpose; only 4001, 9096 and the gateway are public.
+
+Join an existing cluster with `scripts/join.sh` (curl only, no extra binaries):
+
+```sh
+./scripts/join.sh info    # this node's peer id and addresses
+./scripts/join.sh add /dns4/<host>/tcp/9096/p2p/<peerid>
+./scripts/join.sh peers   # who this node can see
+./scripts/join.sh secret  # print CLUSTER_SECRET to share with a new node
+```
+
+New nodes must use the same `CLUSTER_SECRET`; pass `--secret <hex>` to
+`install.sh` or copy the value into `.env` before starting.
+
+## Deploy a site
+
+```sh
+npx mesh-deploy ./site --name docs.example
+```
+
+What it does:
+
+1. builds the site (runs `build` from `mesh.config.json`, or uses the folder as-is)
+2. uploads it to the cluster REST API and pins it (kubo fallback if no cluster)
+3. prints the CID and the gateway URLs
+4. publishes the CID to IPNS (`ipfs name publish`)
+5. if `naming` is configured, points a Handshake or ENS name at the content hash
+
+Dry run with `--dry-run`; skip a step with `--no-publish` / `--no-name`.
+
+## Configuration
+
+`mesh.config.json` lives next to the site (all fields optional except `site`):
+
+```json
+{
+  "site": "./site",
+  "build": "npm run build",
+  "output": "dist",
+  "cluster": "http://127.0.0.1:9094",
+  "key": "docs-key",
+  "naming": { "type": "hns", "domain": "docs.example" }
+}
+```
+
+`naming.type` is `hns` (Handshake via shoX) or `ens` (ethers.js). Without it the
+CLI stops after IPNS and prints the gateway URLs.
+
+## Layout
+
+```
+docker-compose.yml   node stack (kubo, ipfs-cluster, caddy, yggdrasil)
+install.sh           one-line installer for a node
+caddy/Caddyfile      gateway: /healthz and /ipfs/*
+yggdrasil/           mesh config (generated on first start)
+cli/                 mesh-deploy CLI (TypeScript)
+scripts/join.sh      cluster membership helper (REST, no binaries)
+scripts/ledger.py    contribution ledger snapshots
+```
+
+## Contribution ledger
+
+`scripts/ledger.py` records how many pins each peer actually holds, so a mesh
+can keep a rough record of who is carrying what:
+
+```sh
+./scripts/ledger.py snapshot   # append a snapshot to ledger/ledger.jsonl
+./scripts/ledger.py report     # first vs latest snapshot per peer
+```
+
+It is bookkeeping, not a currency: no payments, no tokens, no scoring rules.
+Extend it if your mesh agrees on a barter policy.
+
+## Notes
+
+Content is public by design — anyone with the CID can fetch it. Do not publish
+secrets, and keep `CLUSTER_SECRET` and `yggdrasil.conf` out of git.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

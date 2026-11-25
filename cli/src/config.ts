@@ -1,0 +1,66 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
+export type NamingType = "hns" | "ens";
+
+export interface Naming {
+  type: NamingType;
+  domain: string;
+}
+
+export interface Config {
+  site: string;
+  build: string | null;
+  output: string;
+  cluster: string;
+  ipfs: string;
+  key: string;
+  naming: Naming | null;
+}
+
+export const CONFIG_FILE = "mesh.config.json";
+
+const DEFAULTS = {
+  cluster: "http://127.0.0.1:9094",
+  ipfs: "http://127.0.0.1:5001",
+  key: "self",
+};
+
+export async function loadConfig(cwd: string, explicit?: string): Promise<Config> {
+  const path = explicit ? resolve(cwd, explicit) : resolve(cwd, CONFIG_FILE);
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  } catch (err) {
+    if (explicit) throw new Error(`cannot read ${path}: ${(err as Error).message}`);
+    raw = {};
+  }
+
+  const site = typeof raw.site === "string" && raw.site ? raw.site : ".";
+  const naming = parseNaming(raw.naming);
+
+  return {
+    site: resolve(cwd, site),
+    build: typeof raw.build === "string" && raw.build ? raw.build : null,
+    output: typeof raw.output === "string" && raw.output ? raw.output : "",
+    cluster: str(raw.cluster, DEFAULTS.cluster),
+    ipfs: str(raw.ipfs, DEFAULTS.ipfs),
+    key: str(raw.key, DEFAULTS.key),
+    naming,
+  };
+}
+
+function str(v: unknown, fallback: string): string {
+  return typeof v === "string" && v ? v : fallback;
+}
+
+function parseNaming(v: unknown): Naming | null {
+  if (!v || typeof v !== "object") return null;
+  const n = v as Record<string, unknown>;
+  const type = n.type;
+  const domain = n.domain;
+  if ((type !== "hns" && type !== "ens") || typeof domain !== "string" || !domain) {
+    throw new Error('naming needs { "type": "hns" | "ens", "domain": "..." }');
+  }
+  return { type, domain };
+}
