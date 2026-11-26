@@ -129,6 +129,25 @@ and `docker compose up -d caddy` to go back.
 `naming.type` is `hns` (Handshake via shoX) or `ens` (ethers.js). Without it the
 CLI stops after IPNS and prints the gateway URLs.
 
+## Disk usage
+
+The node pins what it is asked to pin, so the repo grows. A small `gc` service
+sets kubo's `Datastore.StorageMax` and runs `repo gc` on a timer:
+
+```
+MESH_STORAGE_MAX=50GB     # soft ceiling reported by kubo
+MESH_GC_INTERVAL=21600    # seconds between GC runs (6 h)
+```
+
+Both live in `.env` and are written by `install.sh`. `repo gc` removes only
+unpinned blocks — content pinned through the cluster stays. To collect
+immediately:
+
+```sh
+docker compose exec ipfs ipfs repo gc
+docker compose exec ipfs ipfs repo stat
+```
+
 ## Layout
 
 ```

@@ -68,6 +68,8 @@ else
     printf 'CLUSTER_USER=%s\n' "$RUSER"
     printf 'CLUSTER_PASSWORD=%s\n' "$RPASS"
     printf 'MESH_DOMAIN=%s\n' "$DOMAIN"
+    printf 'MESH_STORAGE_MAX=%s\n' "50GB"
+    printf 'MESH_GC_INTERVAL=%s\n' "21600"
   } > .env
   say "wrote .env (mode 600, includes cluster REST credentials)"
 fi

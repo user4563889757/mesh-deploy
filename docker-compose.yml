@@ -22,6 +22,28 @@ services:
       timeout: 5s
       retries: 10
 
+  # Keeps the repo from growing without bound: sets Datastore.StorageMax and
+  # runs `repo gc` on an interval. Pinned content (cluster pins) is never removed.
+  gc:
+    image: ipfs/kubo:latest
+    restart: unless-stopped
+    depends_on:
+      ipfs:
+        condition: service_healthy
+    environment:
+      MESH_STORAGE_MAX: ${MESH_STORAGE_MAX:-50GB}
+      MESH_GC_INTERVAL: ${MESH_GC_INTERVAL:-21600}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        while true; do
+          wget -q -O /dev/null --post-data='' \
+            "http://ipfs:5001/api/v0/config?arg=Datastore.StorageMax&arg=$${MESH_STORAGE_MAX}" || true
+          wget -q -O /dev/null --post-data='' "http://ipfs:5001/api/v0/repo/gc" || true
+          sleep "$${MESH_GC_INTERVAL}"
+        done
+
   cluster:
     image: ipfs/ipfs-cluster:latest
     restart: unless-stopped
