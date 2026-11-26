@@ -174,6 +174,15 @@ can keep a rough record of who is carrying what:
 It is bookkeeping, not a currency: no payments, no tokens, no scoring rules.
 Extend it if your mesh agrees on a barter policy.
 
+## Monitoring
+
+```sh
+./scripts/status.sh   # containers, gateway, cluster id, peers, pins, storage, repo size
+```
+
+It reads `.env` for the cluster URL and credentials, prints one line per check and
+exits non-zero if anything is down, so it works in cron or a systemd timer.
+
 ## Notes
 
 Content is public by design — anyone with the CID can fetch it. Do not publish

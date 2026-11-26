@@ -75,7 +75,7 @@ services:
       ipfs:
         condition: service_healthy
     environment:
-      MESH_DOMAIN: ${MESH_DOMAIN:-}
+      MESH_DOMAIN: ${MESH_DOMAIN:-:80}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./data/caddy:/data
