@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # mesh-deploy node installer. Usage:
 #   curl -sL https://example.org/install.sh | bash
-#   ./install.sh [--dir DIR] [--port 80] [--secret VALUE] [--no-start]
+#   ./install.sh [--dir DIR] [--port 80] [--domain example.com] [--secret VALUE] [--no-start]
 set -euo pipefail
 
 REPO_URL="${MESH_REPO_URL:-https://github.com/mesh-deploy/mesh-deploy.git}"
 DIR="."
 PORT=80
 SECRET="${CLUSTER_SECRET:-}"
+DOMAIN="${MESH_DOMAIN:-}"
 START=1
 
 while [ $# -gt 0 ]; do
@@ -15,8 +16,9 @@ while [ $# -gt 0 ]; do
     --dir) DIR="$2"; shift 2 ;;
     --port) PORT="$2"; shift 2 ;;
     --secret) SECRET="$2"; shift 2 ;;
+    --domain) DOMAIN="$2"; shift 2 ;;
     --no-start) START=0; shift ;;
-    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -65,6 +67,7 @@ else
     printf 'MESH_HTTP_PORT=%s\n' "$PORT"
     printf 'CLUSTER_USER=%s\n' "$RUSER"
     printf 'CLUSTER_PASSWORD=%s\n' "$RPASS"
+    printf 'MESH_DOMAIN=%s\n' "$DOMAIN"
   } > .env
   say "wrote .env (mode 600, includes cluster REST credentials)"
 fi
@@ -85,7 +88,8 @@ if [ "$START" -eq 1 ]; then
   say "waiting for the gateway"
   ok=0
   for _ in $(seq 1 60); do
-    if command -v curl >/dev/null && curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then
+    code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/healthz" 2>/dev/null || true)"
+    if [ "$code" = 200 ] || [ "$code" = 308 ]; then
       ok=1; break
     fi
     sleep 2

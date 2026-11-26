@@ -79,6 +79,21 @@ What it does:
 
 Dry run with `--dry-run`; skip a step with `--no-publish` / `--no-name`.
 
+## Custom domain and HTTPS
+
+By default the gateway answers plain HTTP on `MESH_HTTP_PORT` (80). Give the node a
+domain and Caddy fetches and renews a certificate automatically:
+
+```sh
+./install.sh --domain cdn.example.com     # writes MESH_DOMAIN into .env
+```
+
+Point the domain's A/AAAA record at the node first, and make sure 80, 443 and
+443/udp are reachable from the internet. Caddy then serves HTTPS on 443 and
+redirects plain HTTP to it; `caddy/Caddyfile` reads `{$MESH_DOMAIN::80}`, so an
+empty value keeps the previous plain-HTTP behaviour. Set `MESH_DOMAIN=` in `.env`
+and `docker compose up -d caddy` to go back.
+
 ## Configuration
 
 `mesh.config.json` lives next to the site (all fields optional except `site`):
