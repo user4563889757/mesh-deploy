@@ -51,6 +51,11 @@ Join an existing cluster with `scripts/join.sh` (curl only, no extra binaries):
 New nodes must use the same `CLUSTER_SECRET`; pass `--secret <hex>` to
 `install.sh` or copy the value into `.env` before starting.
 
+`install.sh` also enables basic auth on the cluster REST API and stores
+`CLUSTER_USER` / `CLUSTER_PASSWORD` in `.env`; `join.sh` and the CLI pick them
+up automatically. Manage it with `scripts/cluster-auth.sh` (`--disable` to turn
+it off, `--user/--password` to set your own).
+
 `add` does not use a REST endpoint: ipfs-cluster 1.x has no `peers add`
 (`POST /peers` answers "failed to find any peer in table"). It writes the
 multiaddr into `cluster.peer_addresses` in the cluster's `service.json` and

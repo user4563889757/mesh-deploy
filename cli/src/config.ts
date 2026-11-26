@@ -16,6 +16,9 @@ export interface Config {
   ipfs: string;
   key: string;
   naming: Naming | null;
+  /** Optional basic-auth for the cluster REST API. */
+  clusterUser?: string;
+  clusterPassword?: string;
 }
 
 export const CONFIG_FILE = "mesh.config.json";
@@ -47,7 +50,13 @@ export async function loadConfig(cwd: string, explicit?: string): Promise<Config
     ipfs: str(raw.ipfs, DEFAULTS.ipfs),
     key: str(raw.key, DEFAULTS.key),
     naming,
+    clusterUser: opt(raw.clusterUser) ?? opt(process.env.CLUSTER_USER),
+    clusterPassword: opt(raw.clusterPassword) ?? opt(process.env.CLUSTER_PASSWORD),
   };
+}
+
+function opt(v: unknown): string | undefined {
+  return typeof v === "string" && v ? v : undefined;
 }
 
 function str(v: unknown, fallback: string): string {
