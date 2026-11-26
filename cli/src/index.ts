@@ -12,6 +12,8 @@ const VERSION = "0.1.0";
 
 interface Flags {
   config?: string;
+  cluster?: string;
+  ipfs?: string;
   gateway: string;
   dryRun: boolean;
   publish: boolean;
@@ -28,6 +30,8 @@ Usage:
 Options:
   -c, --config <file>   config file (default: mesh.config.json)
       --gateway <url>   gateway used for the printed links (default: http://127.0.0.1)
+      --cluster <url>   cluster REST API (default: $MESH_CLUSTER_API or http://127.0.0.1:9094)
+      --ipfs <url>      kubo RPC API (default: $MESH_IPFS_API or http://127.0.0.1:5001)
       --dry-run         show the plan, change nothing
       --no-publish      skip the IPNS publish step
       --no-name         skip the Handshake/ENS step
@@ -61,6 +65,8 @@ function parseArgs(argv: string[]): { flags: Flags; site?: string } {
       case "-v": case "--version": flags.version = true; break;
       case "-c": case "--config": flags.config = next(); break;
       case "--gateway": flags.gateway = next(); break;
+      case "--cluster": flags.cluster = next(); break;
+      case "--ipfs": flags.ipfs = next(); break;
       case "--dry-run": flags.dryRun = true; break;
       case "--no-publish": flags.publish = false; break;
       case "--no-name": flags.naming = false; break;
@@ -92,6 +98,8 @@ async function main(argv: string[]): Promise<number> {
   try {
     cfg = await loadConfig(cwd, flags.config);
     if (site) cfg = { ...cfg, site: resolve(cwd, site) };
+    if (flags.cluster) cfg = { ...cfg, cluster: flags.cluster };
+    if (flags.ipfs) cfg = { ...cfg, ipfs: flags.ipfs };
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
     return 1;

@@ -79,6 +79,23 @@ What it does:
 
 Dry run with `--dry-run`; skip a step with `--no-publish` / `--no-name`.
 
+### Deploy from another machine (no Docker)
+
+The CLI only talks HTTP, so you can run it on a laptop and point it at a remote
+node — no Docker or Go toolchain needed:
+
+```sh
+MESH_CLUSTER_API=http://node.example:9094 \
+MESH_IPFS_API=http://node.example:5001 \
+CLUSTER_USER=mesh CLUSTER_PASSWORD=... \
+npx mesh-deploy ./site
+```
+
+Equivalent flags: `--cluster <url>`, `--ipfs <url>`. Precedence is
+flag > `mesh.config.json` > environment > default. Keep 9094 and 5001 off the
+public internet — publish them through an SSH tunnel or a private network
+(WireGuard, Yggdrasil) and give the cluster API credentials (see `install.sh`).
+
 ## Custom domain and HTTPS
 
 By default the gateway answers plain HTTP on `MESH_HTTP_PORT` (80). Give the node a
