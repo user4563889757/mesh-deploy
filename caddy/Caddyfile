@@ -1,13 +1,14 @@
 # Public gateway for content pinned on this node.
 # Serves the local IPFS gateway read-only; swap the host for your domain or
 # Yggdrasil address when you have one.
+# Set MESH_DOMAIN=example.com for automatic HTTPS; empty keeps plain :80.
 
 {
 	admin off
 	auto_https disable_redirects
 }
 
-:80 {
+{$MESH_DOMAIN::80} {
 	encode zstd gzip
 
 	# Health probe used by install.sh and by mesh-deploy.
