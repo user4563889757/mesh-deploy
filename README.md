@@ -183,6 +183,16 @@ Extend it if your mesh agrees on a barter policy.
 It reads `.env` for the cluster URL and credentials, prints one line per check and
 exits non-zero if anything is down, so it works in cron or a systemd timer.
 
+## Release
+
+```sh
+./scripts/release.sh 0.2.0     # bump cli version, build, commit, tag v0.2.0
+git push --follow-tags
+```
+
+CI (`.github/workflows/ci.yml`) builds the CLI and checks shell, Python and compose
+syntax on every push. Publishing the CLI to npm is just `npm publish` from `cli/`.
+
 ## Notes
 
 Content is public by design — anyone with the CID can fetch it. Do not publish
