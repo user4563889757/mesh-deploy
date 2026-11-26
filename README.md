@@ -168,6 +168,7 @@ can keep a rough record of who is carrying what:
 ```sh
 ./scripts/ledger.py snapshot   # append a snapshot to ledger/ledger.jsonl
 ./scripts/ledger.py report     # first vs latest snapshot per peer
+./scripts/ledger.py match --targets ledger/targets.json   # pinned share vs agreed share
 ```
 
 It is bookkeeping, not a currency: no payments, no tokens, no scoring rules.

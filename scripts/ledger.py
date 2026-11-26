@@ -5,7 +5,7 @@ This is a bookkeeping aid, not a currency. It reads the cluster REST API and
 appends one snapshot per run to ledger/ledger.jsonl so operators can see who is
 carrying the mesh over time.
 
-usage: ledger.py [snapshot|report] [--api URL] [--file PATH]
+usage: ledger.py [snapshot|report|match] [--api URL] [--file PATH] [--targets PATH]
 """
 import argparse
 import json
@@ -81,15 +81,80 @@ def report(path):
     return 0
 
 
+def load_targets(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except FileNotFoundError:
+        print(f"ledger: no target weights at {path}", file=sys.stderr)
+        return None
+    except ValueError as exc:
+        print(f"ledger: {path} is not valid JSON ({exc})", file=sys.stderr)
+        return None
+    peers = raw.get("peers") if isinstance(raw, dict) and "peers" in raw else raw
+    return peers if isinstance(peers, dict) else None
+
+
+def match(peers, targets, total_pins):
+    """Compare each peer's share of the pins with the share it signed up for."""
+    weights = {}
+    for pid, row in peers.items():
+        weight = targets.get(pid, targets.get(row.get("name") or ""))
+        weights[pid] = None if weight is None else float(weight)
+    known = {k: v for k, v in weights.items() if v is not None}
+    if not known:
+        print("ledger: no target weights matched a peer id or name", file=sys.stderr)
+        return 1
+    scale = sum(known.values()) or 1.0
+    print(f"{'peer':<44} {'pinned':>7} {'share':>7} {'target':>7} {'delta':>7}")
+    for pid, row in sorted(peers.items(), key=lambda kv: -kv[1]["pinned"]):
+        share = (row["pinned"] / total_pins * 100) if total_pins else 0.0
+        weight = weights[pid]
+        if weight is None:
+            print(f"{pid:<44} {row['pinned']:>7} {share:>6.1f}% {'-':>7} {'-':>7}")
+            continue
+        want = weight / scale * 100
+        print(f"{pid:<44} {row['pinned']:>7} {share:>6.1f}% {want:>6.1f}% {share - want:>+6.1f}")
+    return 0
+
+
+def run_match(api, path, targets_path):
+    targets = load_targets(targets_path)
+    if targets is None:
+        return 1
+    try:
+        pins = fetch_pins(api)
+    except Exception as exc:
+        record = last_snapshot(path)
+        if record is None:
+            print(f"ledger: cluster unreachable ({exc}) and no snapshots", file=sys.stderr)
+            return 1
+        print(f"ledger: cluster unreachable ({exc}); using {path}", file=sys.stderr)
+        return match(record["peers"], targets, record["pins"])
+    return match(tally(pins), targets, len(pins))
+
+
+def last_snapshot(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = [json.loads(line) for line in fh if line.strip()]
+    except FileNotFoundError:
+        return None
+    return lines[-1] if lines else None
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description="cluster contribution ledger")
-    parser.add_argument("command", nargs="?", default="snapshot", choices=["snapshot", "report"])
+    parser.add_argument("command", nargs="?", default="snapshot", choices=["snapshot", "report", "match"])
     parser.add_argument("--api", default=DEFAULT_API)
     parser.add_argument("--file", default=DEFAULT_FILE)
+    parser.add_argument("--targets", default=os.path.join("ledger", "targets.json"))
     args = parser.parse_args(argv)
     if args.command == "snapshot":
         snapshot(args.api.rstrip("/"), args.file)
         return 0
+    if args.command == "match":
+        return run_match(args.api.rstrip("/"), args.file, args.targets)
     return report(args.file)
 
 
