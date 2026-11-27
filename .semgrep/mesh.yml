@@ -1,0 +1,9 @@
+rules:
+  - id: mesh-no-exec-sync
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      I1: execSync runs a shell string. Use execFile with an argument array.
+    pattern-either:
+      - pattern: execSync(...)
+      - pattern: $CP.execSync(...)
