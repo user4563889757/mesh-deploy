@@ -1,0 +1,65 @@
+name: mesh-deploy-lite
+
+# Minimal single-machine stack: kubo + Caddy gateway (+ the gc sidecar).
+# No ipfs-cluster, no Yggdrasil. Use it to preview a site locally or to run a
+# read-only mirror; it cannot accept pins from other nodes.
+#
+#   docker compose -f docker-compose.lite.yml up -d
+#   docker compose -f docker-compose.lite.yml down
+#
+# Same .env as the full stack (MESH_HTTP_PORT, MESH_DOMAIN, MESH_STORAGE_MAX).
+
+services:
+  ipfs:
+    image: ipfs/kubo:latest
+    restart: unless-stopped
+    environment:
+      IPFS_PROFILE: server
+    volumes:
+      - ./data/ipfs:/data/ipfs
+    ports:
+      - "4001:4001"      # swarm TCP
+      - "4001:4001/udp"  # swarm QUIC
+      - "127.0.0.1:5001:5001"  # RPC API (local only)
+    healthcheck:
+      test: ["CMD-SHELL", "ipfs id >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  gc:
+    image: ipfs/kubo:latest
+    restart: unless-stopped
+    depends_on:
+      ipfs:
+        condition: service_healthy
+    environment:
+      MESH_STORAGE_MAX: ${MESH_STORAGE_MAX:-50GB}
+      MESH_GC_INTERVAL: ${MESH_GC_INTERVAL:-21600}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        while true; do
+          wget -q -O /dev/null --post-data='' \
+            "http://ipfs:5001/api/v0/config?arg=Datastore.StorageMax&arg=$${MESH_STORAGE_MAX}" || true
+          wget -q -O /dev/null --post-data='' "http://ipfs:5001/api/v0/repo/gc" || true
+          sleep "$${MESH_GC_INTERVAL}"
+        done
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      ipfs:
+        condition: service_healthy
+    environment:
+      MESH_DOMAIN: ${MESH_DOMAIN:-:80}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+      - ./data/caddy-config:/config
+    ports:
+      - "${MESH_HTTP_PORT:-80}:80"
+      - "443:443"
+      - "443:443/udp"
