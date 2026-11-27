@@ -41,7 +41,9 @@ export async function run(bin: string, args: string[], opts: RunOptions = {}): P
 
 export async function which(bin: string): Promise<boolean> {
   try {
-    await exec("sh", ["-c", `command -v ${bin} >/dev/null 2>&1`]);
+    // I1: `bin` is passed as a positional argument, never interpolated into the
+    // shell string. The script itself is a fixed literal.
+    await exec("sh", ["-c", 'command -v "$1" >/dev/null 2>&1', "sh", bin]);
     return true;
   } catch {
     return false;
