@@ -7,3 +7,21 @@ rules:
     pattern-either:
       - pattern: execSync(...)
       - pattern: $CP.execSync(...)
+
+  - id: mesh-no-shell-true
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      I1: shell:true re-enables shell parsing. Pass arguments as an array.
+    pattern-either:
+      - pattern: '$FN(..., {..., shell: true, ...}, ...)'
+
+  - id: mesh-no-interpolated-sh-c
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      I1: do not interpolate values into a `sh -c` string; pass them as
+      positional arguments instead.
+    pattern-either:
+      - pattern: '$FN($SH, ["-c", `...${$X}...`], ...)'
+      - pattern: '$FN($SH, ["-c", "..." + $X], ...)'
