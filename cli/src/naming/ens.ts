@@ -1,3 +1,4 @@
+import type * as Ethers from "ethers";
 import type { Naming } from "../config.js";
 import { decodeCidV1 } from "../cid.js";
 
@@ -37,7 +38,7 @@ export async function publishEns(
     throw new Error(`ENS needs a CIDv1 (bafy…), got ${cid}`);
   }
 
-  let ethers: typeof import("ethers");
+  let ethers: typeof Ethers;
   try {
     ethers = await import("ethers");
   } catch {
