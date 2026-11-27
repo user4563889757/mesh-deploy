@@ -1,0 +1,42 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { loadConfig } from "../src/config.js";
+
+async function makeDir(files: Record<string, string> = {}): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "mesh-cfg-"));
+  for (const [name, body] of Object.entries(files)) {
+    await writeFile(join(dir, name), body);
+  }
+  return dir;
+}
+
+const saved = { ...process.env };
+afterEach(() => {
+  process.env = { ...saved };
+});
+
+describe("loadConfig", () => {
+  it("falls back to defaults when no config file exists", async () => {
+    delete process.env.MESH_CLUSTER_API;
+    delete process.env.MESH_IPFS_API;
+    const dir = await makeDir();
+    const cfg = await loadConfig(dir);
+    expect(cfg.site).toBe(dir);
+    expect(cfg.cluster).toBe("http://127.0.0.1:9094");
+    expect(cfg.ipfs).toBe("http://127.0.0.1:5001");
+    expect(cfg.key).toBe("self");
+    expect(cfg.naming).toBeNull();
+  });
+
+  it("prefers mesh.config.json values over env", async () => {
+    process.env.MESH_CLUSTER_API = "http://env:9094";
+    const dir = await makeDir({
+      "mesh.config.json": JSON.stringify({ cluster: "http://file:9094", key: "site-key" }),
+    });
+    const cfg = await loadConfig(dir);
+    expect(cfg.cluster).toBe("http://file:9094");
+    expect(cfg.key).toBe("site-key");
+  });
+});
