@@ -4,3 +4,5 @@ data/
 .env
 yggdrasil/yggdrasil.conf
 ledger/
+__pycache__/
+*.pyc
