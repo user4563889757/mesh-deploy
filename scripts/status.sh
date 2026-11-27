@@ -3,6 +3,7 @@
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
+# shellcheck source=/dev/null
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
 API="${MESH_CLUSTER_API:-http://127.0.0.1:9094}"

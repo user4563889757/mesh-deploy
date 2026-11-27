@@ -96,12 +96,18 @@ if [ "$START" -eq 1 ]; then
     fi
     sleep 2
   done
-  [ "$ok" -eq 1 ] && say "gateway is up" || say "gateway did not answer yet: $DC logs caddy"
+  if [ "$ok" -eq 1 ]; then
+    say "gateway is up"
+  else
+    say "gateway did not answer yet: $DC logs caddy"
+  fi
 
   say "enabling cluster REST authentication"
-  ./scripts/cluster-auth.sh >/dev/null 2>&1 \
-    && say "cluster REST requires basic auth (credentials in .env)" \
-    || say "cluster REST auth not enabled (see scripts/cluster-auth.sh --help)"
+  if ./scripts/cluster-auth.sh >/dev/null 2>&1; then
+    say "cluster REST requires basic auth (credentials in .env)"
+  else
+    say "cluster REST auth not enabled (see scripts/cluster-auth.sh --help)"
+  fi
 fi
 
 cat <<TIP
