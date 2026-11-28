@@ -20,5 +20,5 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/dist ./dist
-USER node
+USER 1000:1000
 ENTRYPOINT ["node", "dist/index.js"]
