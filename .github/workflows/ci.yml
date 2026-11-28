@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cli/package-lock.json
+      - name: Shell and Python syntax
+        run: |
+          for f in install.sh scripts/*.sh; do bash -n "$f"; done
+          python3 -m py_compile scripts/ledger.py
+      - name: ShellCheck
+        run: shellcheck install.sh scripts/*.sh
+      - name: Compose config
+        run: |
+          docker compose config -q
+          docker compose -f docker-compose.lite.yml config -q
+      - name: Hadolint
+        run: docker run --rm -i hadolint/hadolint < cli/Dockerfile
+      - name: CLI install, typecheck, lint, test
+        working-directory: cli
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --no-banner --redact -c /repo/.gitleaks.toml -s /repo
+      - name: Semgrep
+        run: |
+          pip install semgrep
+          semgrep --config .semgrep/mesh.yml --error --quiet cli/src
+      - name: npm audit
+        working-directory: cli
+        run: npm audit --audit-level=high
