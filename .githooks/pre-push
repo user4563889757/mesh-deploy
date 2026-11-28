@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Block pushes that would leak secrets. Installed by scripts/install-hooks.sh.
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  printf 'pre-push: gitleaks not found, skipping secret scan\n' >&2
+  exit 0
+fi
+
+gitleaks protect --no-banner --redact --staged -c .gitleaks.toml
