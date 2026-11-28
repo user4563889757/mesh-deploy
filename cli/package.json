@@ -4,9 +4,15 @@
   "description": "Publish static sites to a swarm of volunteer IPFS nodes",
   "license": "MIT",
   "type": "module",
-  "bin": { "mesh-deploy": "dist/index.js" },
-  "files": ["dist"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "mesh-deploy": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
@@ -20,7 +26,7 @@
     "eslint": "^9.14.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.13.0",
-    "vitest": "^2.1.4"
+    "vitest": "^5.1.2"
   },
   "optionalDependencies": {
     "ethers": "^6.13.0"
