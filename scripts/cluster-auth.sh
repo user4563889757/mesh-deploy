@@ -27,6 +27,7 @@ while [ $# -gt 0 ]; do
     enable) MODE=enable; shift ;;
     --enable) MODE=enable; shift ;;
     --disable) MODE=disable; shift ;;
+    disable) MODE=disable; shift ;;
     --user) USER_ARG="${2:-}"; shift 2 ;;
     --password) PASS_ARG="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -68,7 +69,7 @@ else:
     creds = None
     note = "basic auth disabled"
 
-api = cfg.setdefault("restapi", {})
+api = cfg.setdefault("api", {}).setdefault("restapi", {})
 api["basic_auth_credentials"] = creds
 with open(path, "w") as fh:
     json.dump(cfg, fh, indent=2)
