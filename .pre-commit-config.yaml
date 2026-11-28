@@ -1,0 +1,25 @@
+repos:
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types: [shell]
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks protect --staged --redact --no-banner -c .gitleaks.toml
+        language: system
+        pass_filenames: false
+      - id: cli-typecheck
+        name: cli typecheck
+        entry: npm --prefix cli run typecheck
+        language: system
+        pass_filenames: false
+        files: ^cli/.*\.ts$
+      - id: cli-lint
+        name: cli lint
+        entry: npm --prefix cli run lint
+        language: system
+        pass_filenames: false
+        files: ^cli/.*\.(ts|js)$
