@@ -57,13 +57,15 @@ services:
       CLUSTER_CRDT_TRUSTEDPEERS: "*"
       CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
       CLUSTER_MONITORPINGINTERVAL: 2s
+      CLUSTER_USER: ${CLUSTER_USER:-}
+      CLUSTER_PASSWORD: ${CLUSTER_PASSWORD:-}
     volumes:
       - ./data/cluster:/data/ipfs-cluster
     ports:
       - "127.0.0.1:9094:9094"  # REST API, unauthenticated: local only
       - "9096:9096"            # cluster swarm
     healthcheck:
-      test: ["CMD-SHELL", "ipfs-cluster-ctl id >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "if [ -n \"$$CLUSTER_USER\" ]; then ipfs-cluster-ctl --basic-auth \"$$CLUSTER_USER:$$CLUSTER_PASSWORD\" --force-http id >/dev/null 2>&1; else ipfs-cluster-ctl id >/dev/null 2>&1; fi"]
       interval: 15s
       timeout: 5s
       retries: 10

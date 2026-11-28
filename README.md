@@ -54,7 +54,8 @@ New nodes must use the same `CLUSTER_SECRET`; pass `--secret <hex>` to
 `install.sh` also enables basic auth on the cluster REST API and stores
 `CLUSTER_USER` / `CLUSTER_PASSWORD` in `.env`; `join.sh` and the CLI pick them
 up automatically. Manage it with `scripts/cluster-auth.sh` (`--disable` to turn
-it off, `--user/--password` to set your own).
+it off, `--user/--password` to set your own, `--init` to generate missing
+credentials into `.env`).
 
 `add` does not use a REST endpoint: ipfs-cluster 1.x has no `peers add`
 (`POST /peers` answers "failed to find any peer in table"). It writes the
