@@ -25,7 +25,7 @@ need hadolint
 hadolint cli/Dockerfile
 
 step "cli: typecheck, lint, test"
-(cd cli && { npm ci --silent || npm install --silent; } >/dev/null && npm run -s typecheck && npm run -s lint && npm test --silent)
+(cd cli && { npm ci --silent || npm install --silent; } >/dev/null && npm run -s typecheck && npm run -s lint && npm run -s build && npm test --silent)
 
 step "secrets"
 need gitleaks
