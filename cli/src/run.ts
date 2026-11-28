@@ -26,7 +26,7 @@ export async function run(bin: string, args: string[], opts: RunOptions = {}): P
   try {
     const { stdout, stderr } = await exec(bin, args, {
       cwd: opts.cwd,
-      env: opts.env,
+      env: opts.env ?? baseEnv(),
       timeout: opts.timeoutMs ?? 120_000,
       maxBuffer: 32 * 1024 * 1024,
     });
@@ -48,6 +48,17 @@ export async function which(bin: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function baseEnv(): NodeJS.ProcessEnv {
+  // I6: pass only what a build needs; never the whole environment.
+  const keep = ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "TZ", "SHELL"];
+  const env: NodeJS.ProcessEnv = {};
+  for (const name of keep) {
+    const value = process.env[name];
+    if (value !== undefined) env[name] = value;
+  }
+  return env;
 }
 
 function hintFor(bin: string): string {
