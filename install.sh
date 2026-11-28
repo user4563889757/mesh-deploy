@@ -103,7 +103,7 @@ if [ "$START" -eq 1 ]; then
   fi
 
   say "enabling cluster REST authentication"
-  if ./scripts/cluster-auth.sh >/dev/null 2>&1; then
+  if ./scripts/cluster-auth.sh --init >/dev/null 2>&1; then
     say "cluster REST requires basic auth (credentials in .env)"
   else
     say "cluster REST auth not enabled (see scripts/cluster-auth.sh --help)"
