@@ -24,6 +24,8 @@ USER_ARG=""
 PASS_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    enable) MODE=enable; shift ;;
+    --enable) MODE=enable; shift ;;
     --disable) MODE=disable; shift ;;
     --user) USER_ARG="${2:-}"; shift 2 ;;
     --password) PASS_ARG="${2:-}"; shift 2 ;;
