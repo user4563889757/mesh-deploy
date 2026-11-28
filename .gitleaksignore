@@ -1,0 +1,2 @@
+# gitleaks fingerprints known to be false positives go here.
+# Format: <commit>:<file>:<rule>:<line>

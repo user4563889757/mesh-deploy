@@ -1,0 +1,12 @@
+title = "mesh-deploy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures, docs and the config itself"
+paths = [
+  '''cli/test/.*''',
+  '''\.gitleaks\.toml''',
+  '''\.gitleaksignore''',
+]
