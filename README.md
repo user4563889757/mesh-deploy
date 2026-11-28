@@ -190,8 +190,32 @@ exits non-zero if anything is down, so it works in cron or a systemd timer.
 git push --follow-tags
 ```
 
-CI (`.github/workflows/ci.yml`) builds the CLI and checks shell, Python and compose
-syntax on every push. Publishing the CLI to npm is just `npm publish` from `cli/`.
+CI (`.github/workflows/ci.yml`) runs the same gates as `./scripts/verify.sh`:
+shellcheck, compose config, hadolint, CLI typecheck/lint/tests, gitleaks, semgrep
+and `npm audit`. Publishing the CLI to npm is just `npm publish` from `cli/`.
+
+## Operator manual
+
+Every check CI runs is available locally:
+
+```sh
+./scripts/install-hooks.sh   # once: gitleaks pre-push hook via core.hooksPath
+./scripts/verify.sh          # all gates: shell, python, compose, hadolint,
+                             # cli typecheck/lint/test, gitleaks, semgrep, audit
+```
+
+Day-to-day:
+
+| Symptom | Check | Fix |
+| --- | --- | --- |
+| Gateway returns 5xx | `./scripts/status.sh` | `docker compose up -d ipfs cluster caddy` |
+| Peers stuck at 1 | `./scripts/join.sh peers` | re-run `join.sh add <multiaddr>` |
+| Deploy fails at add | `./scripts/status.sh` (pins) | check cluster REST creds in `.env` |
+| Disk filling | `docker compose logs gc` | lower `MESH_STORAGE_MAX` |
+| CI red on a PR | `./scripts/verify.sh` | fix locally before pushing |
+
+Rules the code must keep: [INVARIANTS.md](INVARIANTS.md) (I1–I20). Never weaken one
+silently — change the invariant, its rationale and the code in the same commit.
 
 ## Notes
 
