@@ -17,8 +17,8 @@ export interface Config {
   key: string;
   naming: Naming | null;
   /** Optional basic-auth for the cluster REST API. */
-  clusterUser?: string;
-  clusterPassword?: string;
+  clusterUser?: string | undefined;
+  clusterPassword?: string | undefined;
 }
 
 export const CONFIG_FILE = "mesh.config.json";

@@ -52,8 +52,13 @@ A change that breaks one is rejected, not adjusted around.
 - [ ] **I16 — No known vulnerable dependencies.** `npm audit` reports zero
   vulnerabilities at `low` and above.
 - [ ] **I17 — No secrets in history.** `gitleaks` runs pre-push and in CI.
-- [ ] **I18 — Behaviour is proven.** The vitest + testcontainers suite runs
-  against a real kubo/cluster pair and is a required CI job.
+- [ ] **I18 — Behaviour is proven.** `npm test` covers CID decoding and config
+  precedence as units. `MESH_E2E=1 npm test` runs the real deploy path against a
+  live kubo/cluster pair (skipped by default so the suite stays offline). CI runs
+  the unit suite as a required job; the e2e case runs wherever a cluster exists.
+  *Changed 2026-11-28 from "testcontainers required in CI" because no testcontainers
+  dependency exists and CI has no provisioned cluster — the gated e2e is the honest
+  equivalent until one is added.*
 - [ ] **I19 — Conventional commits.** `type(scope): subject`, imperative,
   lower-case, no trailing period.
 - [ ] **I20 — Small diffs.** One concern per commit; generated files

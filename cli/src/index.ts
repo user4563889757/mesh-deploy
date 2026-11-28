@@ -41,7 +41,7 @@ Options:
 Steps: build -> add and pin -> IPNS -> name (hns | ens)
 `;
 
-function parseArgs(argv: string[]): { flags: Flags; site?: string } {
+function parseArgs(argv: string[]): { flags: Flags; site?: string | undefined } {
   const flags: Flags = {
     gateway: "http://127.0.0.1",
     dryRun: false,
@@ -80,7 +80,7 @@ function parseArgs(argv: string[]): { flags: Flags; site?: string } {
 }
 
 async function main(argv: string[]): Promise<number> {
-  let parsed: { flags: Flags; site?: string };
+  let parsed: { flags: Flags; site?: string | undefined };
   try {
     parsed = parseArgs(argv);
   } catch (err) {
