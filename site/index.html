@@ -44,6 +44,10 @@ h2{font-size:var(--t1);letter-spacing:.12em;text-transform:uppercase;color:var(-
 .steps h3{margin:0;font-size:var(--t3);font-weight:600}
 .steps p{margin:0;color:var(--dim);max-width:var(--measure);font-size:var(--t2)}
 .steps code{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:var(--s1);padding:2px 6px}
+.os{display:grid;gap:var(--s3);padding:var(--s4) 0;border-top:1px solid var(--line)}
+.os div{display:grid;gap:4px}
+.os span{font-size:var(--t1);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.os code{display:block;overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--s1);padding:var(--s2) var(--s3)}
 .spec{display:grid;gap:var(--s4) var(--s5);margin:0}
 @media(min-width:720px){.spec{grid-template-columns:1fr 1fr}}
 .spec div{padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
@@ -76,6 +80,11 @@ footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--lin
 </aside>
 </div>
 <h2 id="run">Run a node</h2>
+<div class="os">
+<div><span>Linux</span><code>curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh</code></div>
+<div><span>Windows</span><code>irm https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.ps1 | iex</code></div>
+</div>
+<p>Docker is the only prerequisite. If it is missing, the installer prints the exact command for your distribution, then you re-run the same line.</p>
 <ol class="steps">
 <li>
 <h3>Install the stack</h3>
