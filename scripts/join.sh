@@ -35,12 +35,8 @@ need_api() { curl -sf --max-time 5 ${AUTH[@]+"${AUTH[@]}"} "$API/id" >/dev/null 
 # ipfs-cluster 1.x has no "peers add" endpoint (POST /peers returns
 # "failed to find any peer in table"). Membership is bootstrapped from
 # cluster.peer_addresses in service.json, so patch that and restart.
-patch_json() { # $1 file, $2 multiaddr, $3 = local|container
-  if [ "$3" = container ]; then
-    docker compose exec -T cluster sh -c "sed -i 's#\"peer_addresses\": \[[^]]*\]#\"peer_addresses\": [\"$2\"]#' $1"
-  else
-    sed -i "s#\"peer_addresses\": \[[^]]*\]#\"peer_addresses\": [\"$2\"]#" "$1"
-  fi
+patch_json() { # $1 service.json path, $2 multiaddr
+  python3 "$(dirname "$0")/patch-peers.py" "$1" "$2"
 }
 
 case "$cmd" in
@@ -70,13 +66,14 @@ for p in rows:
     target="${2:-}"
     [ -n "$target" ] || die "add needs a multiaddr, e.g. /ip4/1.2.3.4/tcp/9096/p2p/12D3Koo..."
     case "$target" in */p2p/*) ;; *) die "multiaddr must end with /p2p/<peer-id>" ;; esac
-    if [ -n "${MESH_CLUSTER_CONFIG:-}" ]; then
-      patch_json "$MESH_CLUSTER_CONFIG" "$target" local || die "could not patch $MESH_CLUSTER_CONFIG"
-      echo "join: peer_addresses updated; restart the cluster service to connect"
-    else
-      patch_json /data/ipfs-cluster/service.json "$target" container || die "could not patch service.json"
+    cfg="${MESH_CLUSTER_CONFIG:-data/cluster/service.json}"
+    [ -f "$cfg" ] || die "cluster config not found at $cfg (start the stack once)"
+    patch_json "$cfg" "$target" || die "could not patch $cfg"
+    if [ -z "${MESH_CLUSTER_CONFIG:-}" ] && [ -n "$(docker compose ps -q cluster 2>/dev/null)" ]; then
       docker compose restart cluster >/dev/null || die "cluster restart failed"
       echo "join: peer_addresses updated; cluster restarted"
+    else
+      echo "join: peer_addresses updated; restart the cluster service to connect"
     fi
     for _ in 1 2 3 4 5 6 7 8 9 10; do
       sleep 3
