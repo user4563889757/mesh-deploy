@@ -1,4 +1,11 @@
-# mesh-deploy
+<p align="center"><img src="site/logo.svg" width="96" alt="ouro logo"></p>
+
+# ouro
+
+**ouro** (from *ouroboros*) is the new name for this project. The GitHub repo and
+the shell/`.env` variables still use `mesh-deploy` / `MESH_*` for compatibility:
+the CLI answers to both `ouro` and `mesh-deploy`, and reads `OURO_CLUSTER_API` /
+`OURO_IPFS_API` before falling back to the older `MESH_*` names.
 
 Publish static sites to a swarm of volunteer nodes instead of one cloud account.
 Content is addressed by CID, served over IPFS by any node that has it, and can be
@@ -9,14 +16,14 @@ Two halves:
 | Half | What it is | Who runs it |
 | --- | --- | --- |
 | **Node** | Docker stack: kubo (IPFS), ipfs-cluster, Caddy gateway, Yggdrasil mesh | volunteers |
-| **CLI** | `mesh-deploy ./site` — build, pin, publish, name | site owners |
+| **CLI** | `ouro ./site` — build, pin, publish, name | site owners |
 
 No accounts, no API keys, no billing. A node is ~4 containers and a port.
 
 ## Run a node
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/you/mesh-deploy/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh
 ```
 
 The installer checks Docker and the Compose v2 plugin, refuses to continue if

@@ -4,7 +4,7 @@
 #   ./install.sh [--dir DIR] [--port 80] [--domain example.com] [--secret VALUE] [--no-start]
 set -euo pipefail
 
-REPO_URL="${MESH_REPO_URL:-https://github.com/mesh-deploy/mesh-deploy.git}"
+REPO_URL="${MESH_REPO_URL:-https://github.com/user4563889757/mesh-deploy.git}"
 DIR="."
 PORT=80
 SECRET="${CLUSTER_SECRET:-}"
