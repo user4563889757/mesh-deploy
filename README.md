@@ -225,6 +225,50 @@ Day-to-day:
 Rules the code must keep: [INVARIANTS.md](INVARIANTS.md) (I1–I20). Never weaken one
 silently — change the invariant, its rationale and the code in the same commit.
 
+## Windows
+
+The node half is a Docker Compose stack, so run it inside **WSL2** with Docker
+Desktop's WSL integration enabled, or in Git Bash with Docker Desktop:
+
+```powershell
+wsl --install -d Ubuntu
+wsl -d Ubuntu -- bash -lc "curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh"
+```
+
+The CLI runs natively on Windows (Node 20+), and does not need Docker:
+
+```powershell
+cd cli; npm install; npm run build
+node dist/index.js ..\site --cluster http://127.0.0.1:9094
+```
+
+## Raspberry Pi and arm64
+
+Every image in the stack publishes arm64 builds (kubo, ipfs-cluster, caddy,
+yggdrasil), so a Pi 4/5 running 64-bit Raspberry Pi OS works with no changes:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh -s -- --port 8080
+```
+
+A Pi on a home connection is usually behind CGNAT: peers can still reach you
+over Yggdrasil, but public HTTP needs a forwarded port or a tunnel. Set
+`MESH_STORAGE_MAX=8GB` in `.env` before starting so the repo does not fill the
+SD card, and prefer an SSD over microSD for the `data/` directory.
+
+## Publish your fork
+
+The installer clones from `REPO_URL`, which defaults to the upstream repo. Point
+a fork at itself so volunteers pull your copy:
+
+```sh
+MESH_REPO_URL=https://github.com/<you>/mesh-deploy.git ./install.sh
+```
+
+For a fork under a different name, also edit `REPO_URL` in `install.sh` (or keep
+exporting `MESH_REPO_URL`). The CLI reads `OURO_CLUSTER_API` / `OURO_IPFS_API`
+first, then the legacy `MESH_*` names, so old scripts keep working.
+
 ## Notes
 
 Content is public by design — anyone with the CID can fetch it. Do not publish
