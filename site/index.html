@@ -3,72 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ouro — decentralized static hosting</title>
-<meta name="description" content="Publish a static site to a swarm of volunteer IPFS nodes.">
+<title>ouro — static sites over IPFS</title>
+<meta name="description" content="Build a static site, pin it to a volunteer IPFS cluster, publish an IPNS name.">
+<link rel="icon" href="logo.svg">
 <style>
-:root{--bg:#0b0f14;--panel:#121820;--line:#1f2833;--fg:#e6edf3;--dim:#94a3b8;--acc:#7aa2ff;--ok:#6ee7a0}
+:root{
+--bg:#0a0d11;--panel:#0f151c;--line:#1b2430;--line-2:#26333f;
+--fg:#e8eef5;--dim:#93a2b4;--faint:#6b7c8f;--acc:#7aa2ff;--ok:#6ee7a0;
+--s1:4px;--s2:8px;--s3:12px;--s4:20px;--s5:32px;--s6:52px;
+--t1:.75rem;--t2:.85rem;--t3:1rem;--t4:1.18rem;--t5:1.55rem;
+--r:6px;--measure:66ch}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,system-ui,sans-serif}
-a{color:var(--acc);text-decoration:none}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--t3)/1.6 ui-sans-serif,system-ui,sans-serif}
+a{color:var(--acc);text-decoration:none;text-underline-offset:3px}
 a:hover{text-decoration:underline}
-.wrap{max-width:880px;margin:0 auto;padding:40px 20px 96px}
-header{display:flex;align-items:center;gap:14px;padding-bottom:26px;border-bottom:1px solid var(--line)}
-header img{width:44px;height:44px;image-rendering:pixelated}
-.brand{font:600 1.05rem/1 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
-.brand small{display:block;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--dim);font-size:.72rem;margin-top:6px}
-h1{font-size:clamp(1.9rem,5vw,2.6rem);line-height:1.15;margin:44px 0 14px;letter-spacing:-.02em}
-h1 em{font-style:normal;color:var(--acc)}
-.lede{color:var(--dim);max-width:62ch;margin:0 0 28px}
-.cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:44px}
-.cta a{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);font:500 .9rem/1 ui-monospace,monospace}
-.cta a.primary{background:var(--acc);color:#0b0f14;border-color:var(--acc)}
-h2{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:44px 0 14px}
-.grid{display:grid;gap:14px}
-@media(min-width:640px){.grid.two{grid-template-columns:1fr 1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
-.card h3{margin:0 0 6px;font-size:.95rem}
-.card p{margin:0;color:var(--dim);font-size:.9rem}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;margin:0 0 12px}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
-pre code{color:var(--fg)}
-.note{color:var(--dim);font-size:.88rem;margin:0 0 18px}
-footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:.84rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(prefers-reduced-motion:no-preference){a{transition:color .15s ease}}
+::selection{background:rgba(122,162,255,.28);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+*{scrollbar-color:var(--line-2) transparent;scrollbar-width:thin}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.sheet{max-width:940px;margin:0 auto;padding:var(--s5) var(--s4) var(--s6)}
+.top{display:flex;align-items:center;gap:var(--s3);padding-bottom:var(--s4);border-bottom:1px solid var(--line)}
+.top img{width:30px;height:30px;image-rendering:pixelated}
+.wm{font-size:var(--t4);font-weight:650}
+.meta{margin-left:auto;font-family:ui-monospace,monospace;font-size:var(--t1);color:var(--faint);text-align:right;line-height:1.5}
+.lead{display:grid;gap:var(--s5);padding:var(--s6) 0 var(--s5)}
+@media(min-width:820px){.lead{grid-template-columns:1.02fr .98fr}}
+h1{margin:0 0 var(--s3);font-size:var(--t5);line-height:1.25;letter-spacing:-.02em;font-weight:650;text-wrap:balance;max-width:20ch}
+h1 span{color:var(--acc)}
+.lede{margin:0;color:var(--dim);max-width:var(--measure)}
+.term{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:var(--t2)}
+.bar{display:flex;gap:var(--s2);align-items:center;padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);color:var(--faint);font-family:ui-monospace,monospace;font-size:var(--t1)}
+.bar i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(110,231,160,.12)}
+.term ol{list-style:none;margin:0;padding:var(--s3) var(--s3) var(--s4)}
+.term li{display:flex;gap:var(--s3);padding:var(--s1) 0}
+.term b{color:var(--faint);font-weight:400;min-width:5.5em}
+.term span{color:#cfdcea;overflow-wrap:anywhere}
+h2{font-size:var(--t1);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:0 0 var(--s3)}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.steps li{display:grid;gap:var(--s2);padding:var(--s4) 0;border-bottom:1px solid var(--line)}
+.steps h3{margin:0;font-size:var(--t3);font-weight:600}
+.steps p{margin:0;color:var(--dim);max-width:var(--measure);font-size:var(--t2)}
+.steps code{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:var(--s1);padding:2px 6px}
+.spec{display:grid;gap:var(--s4) var(--s5);margin:0}
+@media(min-width:720px){.spec{grid-template-columns:1fr 1fr}}
+.spec div{padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
+.spec dt{font-family:ui-monospace,monospace;font-size:var(--t1);color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin-bottom:var(--s1)}
+.spec dd{margin:0;color:var(--dim);font-size:var(--t2)}
+.spec dd b{color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
+footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--line);color:var(--faint);font-size:var(--t1);display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:space-between}
+@media(prefers-reduced-motion:no-preference){a{transition:color .16s cubic-bezier(.2,.7,.3,1)}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-<img src="logo.svg" alt="" width="44" height="44">
-<div class="brand">ouro<small>decentralized static hosting</small></div>
+<div class="sheet">
+<header class="top">
+<img src="logo.svg" alt="" width="30" height="30">
+<span class="wm">ouro</span>
+<p class="meta">MIT · self-hosted<br>static sites over IPFS</p>
 </header>
-<h1>A site on the swarm.<br><em>Not on a platform.</em></h1>
-<p class="lede">ouro builds a static site, pins it to a shared IPFS cluster, prints the CID, publishes an
-IPNS name and — if you hold the keys — writes a Handshake or ENS contenthash. No account, no origin
-server, no single machine to keep online.</p>
-<div class="cta">
-<a class="primary" href="#run">Run a node</a>
-<a href="#deploy">Deploy a site</a>
+<div class="lead">
+<div>
+<h1>A site on the swarm. <span>Not on a platform.</span></h1>
+<p class="lede">ouro builds a static site, pins it to a volunteer IPFS cluster, prints the CID and publishes an IPNS name. No account, no origin server, no single machine to keep online.</p>
+</div>
+<aside class="term" aria-label="Example deploy output">
+<div class="bar"><i></i>npx ouro ./site</div>
+<ol>
+<li><b>cid</b><span>bafybeiaouro7f3kq2xwv5mzj4h6s2pynrldtuq</span></li>
+<li><b>ipns</b><span>k51qzi5uqu5djw8wd9xw7rvflwxi9q8jlzirl1wdic</span></li>
+<li><b>pins</b><span>2 nodes · 1 gateway</span></li>
+</ol>
+</aside>
 </div>
 <h2 id="run">Run a node</h2>
-<pre><code>git clone https://github.com/user4563889757/mesh-deploy &amp;&amp; cd mesh-deploy
-./install.sh --domain example.org</code></pre>
-<p class="note">Brings up kubo, ipfs-cluster, Caddy and the gc sidecar; opens 4001/tcp+udp and
-9096/tcp; enables cluster REST auth; serves the gateway on <code>/healthz</code>.</p>
-<h2 id="deploy">Deploy a site</h2>
-<pre><code>npx ouro ./site</code></pre>
-<p class="note">Builds the directory, adds and pins through the cluster REST API, prints the CID and
-publishes IPNS. Works from any machine with <code>--cluster</code> or <code>MESH_CLUSTER_API</code>.</p>
-<div class="grid two">
-<div class="card"><h3>Join a swarm</h3><p><code>./scripts/join.sh add /dns4/node.example.org/tcp/9096/p2p/12D3KooW…</code>
-patches <code>cluster.peer_addresses</code>, restarts the cluster and waits for the peer.</p></div>
-<div class="card"><h3>Stay healthy</h3><p><code>./scripts/status.sh</code> reports containers, gateway,
-peers, pins and storage; the gc sidecar keeps the repo under <code>Datastore.StorageMax</code>.</p></div>
-<div class="card"><h3>Track contribution</h3><p><code>./scripts/ledger.py match</code> compares each
-node's pinned share with the barter targets you set.</p></div>
-<div class="card"><h3>Bring your own name</h3><p>Point <code>MESH_DOMAIN</code> at a domain and Caddy
-obtains TLS automatically.</p></div>
-</div>
+<ol class="steps">
+<li>
+<h3>Install the stack</h3>
+<code>git clone https://github.com/user4563889757/mesh-deploy &amp;&amp; cd mesh-deploy &amp;&amp; ./install.sh --domain example.org</code>
+<p>Brings up kubo, ipfs-cluster, Caddy and the gc sidecar. Opens 4001/tcp+udp and 9096/tcp, enables cluster REST auth, serves the gateway on <code>/healthz</code>.</p>
+</li>
+<li>
+<h3>Deploy a site</h3>
+<code>npx ouro ./site</code>
+<p>Builds the directory, adds and pins through the cluster REST API, prints the CID, publishes IPNS. Works from any machine with <code>--cluster</code> or <code>OURO_CLUSTER_API</code>.</p>
+</li>
+<li>
+<h3>Join a swarm</h3>
+<code>./scripts/join.sh add /dns4/node.example.org/tcp/9096/p2p/12D3KooW…</code>
+<p>Patches <code>cluster.peer_addresses</code>, restarts the cluster and waits for the peer to appear.</p>
+</li>
+<li>
+<h3>Stay honest</h3>
+<code>./scripts/status.sh</code>
+<p>Reports containers, gateway, peers, pins and storage. <code>./scripts/ledger.py match</code> compares each node's pinned share against the barter targets you set, and the gc sidecar keeps the repo under <code>Datastore.StorageMax</code>.</p>
+</li>
+</ol>
+<h2 id="spec">What you get</h2>
+<dl class="spec">
+<div><dt>Components</dt><dd>kubo, ipfs-cluster, Caddy, gc sidecar, optional Yggdrasil mesh</dd></div>
+<div><dt>Ports</dt><dd>80/443 public · <b>4001</b> tcp+udp · <b>9096</b> tcp swarm · admin on loopback</dd></div>
+<div><dt>Trust</dt><dd>cluster REST behind basic auth, secrets in <code>.env</code>, logs metadata only</dd></div>
+<div><dt>Storage</dt><dd><code>Datastore.StorageMax</code> cap with scheduled <code>repo gc</code></dd></div>
+</dl>
 <footer>
 <span>MIT licensed · runs on your hardware · shared state is only the swarm</span>
 <span><a href="https://github.com/user4563889757/mesh-deploy">source</a></span>
