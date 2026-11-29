@@ -26,7 +26,7 @@
 	}
 
 	handle / {
-		respond "mesh-deploy node is running. Fetch content at /ipfs/<cid>/" 200
+		respond "ouro node is running. Fetch content at /ipfs/<cid>/" 200
 	}
 
 	header {

@@ -67,7 +67,7 @@ async function post(url: string, form: FormData, cfg: Config): Promise<string> {
 /** Add + pin through the cluster REST API (no external binaries needed). */
 async function addToCluster(cfg: Config, dir: string, log: (m: string) => void): Promise<Pinned> {
   log(`pinning via cluster ${cfg.cluster}`);
-  const url = `${cfg.cluster.replace(/\/+$/, "")}/add?recursive=true&quieter=true&name=mesh-deploy`;
+  const url = `${cfg.cluster.replace(/\/+$/, "")}/add?recursive=true&quieter=true&name=ouro`;
   const cid = lastCid(await post(url, await formFor(dir), cfg));
   if (!cid) throw new Error("cluster add returned no CID");
   return { cid, method: "cluster" };

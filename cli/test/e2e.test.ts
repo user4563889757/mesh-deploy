@@ -15,7 +15,7 @@ async function site(): Promise<string> {
   return dir;
 }
 
-describe.skipIf(!process.env.MESH_E2E)("deploy e2e (needs a running cluster)", () => {
+describe.skipIf(!(process.env.OURO_E2E ?? process.env.MESH_E2E))("deploy e2e (needs a running cluster)", () => {
   it("publishes a site and reports a CID", async () => {
     const dir = await site();
     const { stdout } = await run(process.execPath, [CLI, dir], { timeout: 120_000 });

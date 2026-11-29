@@ -22,10 +22,10 @@ interface Flags {
   version: boolean;
 }
 
-const HELP = `mesh-deploy ${VERSION} — publish a static site to a mesh of IPFS nodes
+const HELP = `ouro ${VERSION} — publish a static site to a mesh of IPFS nodes
 
 Usage:
-  mesh-deploy [site] [options]
+  ouro [site] [options]
 
 Options:
   -c, --config <file>   config file (default: mesh.config.json)
