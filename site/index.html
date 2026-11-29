@@ -3,51 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>mesh-deploy</title>
+<title>ouro — decentralized static hosting</title>
+<meta name="description" content="Publish a static site to a swarm of volunteer IPFS nodes.">
 <style>
-:root{--bg:#0d1117;--panel:#161b22;--line:#273040;--fg:#e6edf3;--dim:#9aa7b8;--acc:#7aa2ff;--ok:#6ee7a0}
+:root{--bg:#0b0f14;--panel:#121820;--line:#1f2833;--fg:#e6edf3;--dim:#94a3b8;--acc:#7aa2ff;--ok:#6ee7a0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
-main{max-width:820px;margin:0 auto;padding:48px 20px 80px}
-h1{font-size:2rem;margin:0 0 .25em}
-h2{font-size:1.15rem;margin:2.2em 0 .6em;padding-top:1em;border-top:1px solid var(--line)}
-p,li{color:var(--dim)}
-strong{color:var(--fg)}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;color:var(--fg)}
-a{color:var(--acc)}
-.tag{display:inline-block;color:var(--ok);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;margin-bottom:1.2em}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 ui-sans-serif,system-ui,sans-serif}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:880px;margin:0 auto;padding:40px 20px 96px}
+header{display:flex;align-items:center;gap:14px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+header img{width:44px;height:44px;image-rendering:pixelated}
+.brand{font:600 1.05rem/1 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
+.brand small{display:block;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--dim);font-size:.72rem;margin-top:6px}
+h1{font-size:clamp(1.9rem,5vw,2.6rem);line-height:1.15;margin:44px 0 14px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--acc)}
+.lede{color:var(--dim);max-width:62ch;margin:0 0 28px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:44px}
+.cta a{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);font:500 .9rem/1 ui-monospace,monospace}
+.cta a.primary{background:var(--acc);color:#0b0f14;border-color:var(--acc)}
+h2{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:44px 0 14px}
+.grid{display:grid;gap:14px}
+@media(min-width:640px){.grid.two{grid-template-columns:1fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:.95rem}
+.card p{margin:0;color:var(--dim);font-size:.9rem}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;margin:0 0 12px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
+pre code{color:var(--fg)}
+.note{color:var(--dim);font-size:.88rem;margin:0 0 18px}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:.84rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(prefers-reduced-motion:no-preference){a{transition:color .15s ease}}
 </style>
 </head>
 <body>
-<main>
-<span class="tag">decentralized static hosting</span>
-<h1>mesh-deploy</h1>
-<p><strong>Publish a static site to a swarm of volunteer IPFS nodes.</strong> One command builds the site,
-adds it to a shared IPFS cluster, prints the CID, updates an IPNS name and optionally writes a
-Handshake or ENS record.</p>
-<h2>Run a node</h2>
-<pre><code>git clone &lt;this repo&gt; &amp;&amp; cd mesh-deploy
+<div class="wrap">
+<header>
+<img src="logo.svg" alt="" width="44" height="44">
+<div class="brand">ouro<small>decentralized static hosting</small></div>
+</header>
+<h1>A site on the swarm.<br><em>Not on a platform.</em></h1>
+<p class="lede">ouro builds a static site, pins it to a shared IPFS cluster, prints the CID, publishes an
+IPNS name and — if you hold the keys — writes a Handshake or ENS contenthash. No account, no origin
+server, no single machine to keep online.</p>
+<div class="cta">
+<a class="primary" href="#run">Run a node</a>
+<a href="#deploy">Deploy a site</a>
+</div>
+<h2 id="run">Run a node</h2>
+<pre><code>git clone https://github.com/user4563889757/mesh-deploy &amp;&amp; cd mesh-deploy
 ./install.sh --domain example.org</code></pre>
-<p>Brings up kubo, ipfs-cluster, Caddy and Yggdrasil, opens 4001/tcp+udp and 9096/tcp,
-enables cluster REST auth and pins the gateway to <code>/healthz</code>.</p>
-
-<h2>Deploy a site</h2>
-<pre><code>npx mesh-deploy ./site</code></pre>
-<p>Builds the directory, adds and pins it through the cluster REST API, prints the CID,
-publishes IPNS and (with keys configured) writes a Handshake or ENS contenthash.</p>
-
-<h2>Join a swarm</h2>
-<pre><code>./scripts/join.sh add /dns4/node.example.org/tcp/9096/p2p/12D3KooW...</code></pre>
-<p>Membership lives in <code>cluster.peer_addresses</code>; the script patches it and restarts
-the cluster, then waits for the peer to appear.</p>
-
-<h2>Operate it</h2>
-<pre><code>./scripts/status.sh     # containers, gateway, peers, pins, storage
-./scripts/ledger.py report
-./scripts/ledger.py match --targets ledger/targets.json</code></pre>
-
-<p>MIT licensed. Everything runs on your hardware; the only shared state is the IPFS swarm.</p>
-</main>
+<p class="note">Brings up kubo, ipfs-cluster, Caddy and the gc sidecar; opens 4001/tcp+udp and
+9096/tcp; enables cluster REST auth; serves the gateway on <code>/healthz</code>.</p>
+<h2 id="deploy">Deploy a site</h2>
+<pre><code>npx ouro ./site</code></pre>
+<p class="note">Builds the directory, adds and pins through the cluster REST API, prints the CID and
+publishes IPNS. Works from any machine with <code>--cluster</code> or <code>MESH_CLUSTER_API</code>.</p>
+<div class="grid two">
+<div class="card"><h3>Join a swarm</h3><p><code>./scripts/join.sh add /dns4/node.example.org/tcp/9096/p2p/12D3KooW…</code>
+patches <code>cluster.peer_addresses</code>, restarts the cluster and waits for the peer.</p></div>
+<div class="card"><h3>Stay healthy</h3><p><code>./scripts/status.sh</code> reports containers, gateway,
+peers, pins and storage; the gc sidecar keeps the repo under <code>Datastore.StorageMax</code>.</p></div>
+<div class="card"><h3>Track contribution</h3><p><code>./scripts/ledger.py match</code> compares each
+node's pinned share with the barter targets you set.</p></div>
+<div class="card"><h3>Bring your own name</h3><p>Point <code>MESH_DOMAIN</code> at a domain and Caddy
+obtains TLS automatically.</p></div>
+</div>
+<footer>
+<span>MIT licensed · runs on your hardware · shared state is only the swarm</span>
+<span><a href="https://github.com/user4563889757/mesh-deploy">source</a></span>
+</footer>
+</div>
 </body>
 </html>
