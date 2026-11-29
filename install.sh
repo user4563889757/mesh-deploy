@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mesh-deploy node installer. Usage:
-#   curl -sL https://example.org/install.sh | bash
+#   ./install.sh [--dir DIR] [--port 80] [--domain example.com] [--storage 20GB] [--join /ip4/IP/tcp/9096/p2p/ID] [--secret VALUE] [--no-start]
 #   ./install.sh [--dir DIR] [--port 80] [--domain example.com] [--secret VALUE] [--no-start]
 set -euo pipefail
 
@@ -10,6 +10,8 @@ PORT=80
 SECRET="${CLUSTER_SECRET:-}"
 DOMAIN="${MESH_DOMAIN:-}"
 START=1
+STORAGE="50GB"
+JOIN=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -17,6 +19,8 @@ while [ $# -gt 0 ]; do
     --port) PORT="$2"; shift 2 ;;
     --secret) SECRET="$2"; shift 2 ;;
     --domain) DOMAIN="$2"; shift 2 ;;
+    --storage) STORAGE="$2"; shift 2 ;;
+    --join) JOIN="$2"; shift 2 ;;
     --no-start) START=0; shift ;;
     -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -68,7 +72,7 @@ else
     printf 'CLUSTER_USER=%s\n' "$RUSER"
     printf 'CLUSTER_PASSWORD=%s\n' "$RPASS"
     printf 'MESH_DOMAIN=%s\n' "$DOMAIN"
-    printf 'MESH_STORAGE_MAX=%s\n' "50GB"
+    printf 'MESH_STORAGE_MAX=%s\n' "$STORAGE"
     printf 'MESH_GC_INTERVAL=%s\n' "21600"
   } > .env
   say "wrote .env (mode 600, includes cluster REST credentials)"
@@ -108,11 +112,15 @@ if [ "$START" -eq 1 ]; then
   else
     say "cluster REST auth not enabled (see scripts/cluster-auth.sh --help)"
   fi
+  if [ -n "$JOIN" ]; then
+    say "joining the swarm"
+    ./scripts/join.sh add "$JOIN" || say "join failed; retry later: ./scripts/join.sh add $JOIN"
+  fi
 fi
 
 cat <<TIP
 
-mesh-deploy node ready.
+ouro node ready.
 
   dashboard : $DC ps
   logs      : $DC logs -f ipfs-cluster
@@ -120,6 +128,6 @@ mesh-deploy node ready.
   gateway   : http://127.0.0.1:$PORT/ipfs/<cid>/
 
 Next: point the CLI at this node with mesh.config.json, then
-  npx mesh-deploy ./site
+  npx ouro ./site
 
 TIP
