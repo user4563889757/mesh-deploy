@@ -30,6 +30,14 @@ describe("loadConfig", () => {
     expect(cfg.naming).toBeNull();
   });
 
+  it("prefers OURO_ env vars over legacy MESH_ ones", async () => {
+    process.env.MESH_CLUSTER_API = "http://legacy:9094";
+    process.env.OURO_CLUSTER_API = "http://ouro:9094";
+    const dir = await makeDir();
+    const cfg = await loadConfig(dir);
+    expect(cfg.cluster).toBe("http://ouro:9094");
+  });
+
   it("prefers mesh.config.json values over env", async () => {
     process.env.MESH_CLUSTER_API = "http://env:9094";
     const dir = await makeDir({

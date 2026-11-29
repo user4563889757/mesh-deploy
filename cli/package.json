@@ -1,10 +1,11 @@
 {
-  "name": "mesh-deploy",
+  "name": "ouro",
   "version": "0.1.0",
   "description": "Publish static sites to a swarm of volunteer IPFS nodes",
   "license": "MIT",
   "type": "module",
   "bin": {
+    "ouro": "dist/index.js",
     "mesh-deploy": "dist/index.js"
   },
   "files": [

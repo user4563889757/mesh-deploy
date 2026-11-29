@@ -3,7 +3,7 @@
 #
 #   docker build -t mesh-deploy ./cli
 #   docker run --rm -v "$PWD/site:/site" \
-#     -e MESH_CLUSTER_API=http://node:9094 \
+#     -e OURO_CLUSTER_API=http://node:9094 \
 #     -e CLUSTER_USER=mesh -e CLUSTER_PASSWORD=... \
 #     mesh-deploy /site
 FROM node:22-alpine AS build

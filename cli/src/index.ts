@@ -30,8 +30,8 @@ Usage:
 Options:
   -c, --config <file>   config file (default: mesh.config.json)
       --gateway <url>   gateway used for the printed links (default: http://127.0.0.1)
-      --cluster <url>   cluster REST API (default: $MESH_CLUSTER_API or http://127.0.0.1:9094)
-      --ipfs <url>      kubo RPC API (default: $MESH_IPFS_API or http://127.0.0.1:5001)
+      --cluster <url>   cluster REST API (default: $OURO_CLUSTER_API (or $MESH_CLUSTER_API) or http://127.0.0.1:9094)
+      --ipfs <url>      kubo RPC API (default: $OURO_IPFS_API (or $MESH_IPFS_API) or http://127.0.0.1:5001)
       --dry-run         show the plan, change nothing
       --no-publish      skip the IPNS publish step
       --no-name         skip the Handshake/ENS step

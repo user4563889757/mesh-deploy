@@ -46,8 +46,8 @@ export async function loadConfig(cwd: string, explicit?: string): Promise<Config
     site: resolve(cwd, site),
     build: typeof raw.build === "string" && raw.build ? raw.build : null,
     output: typeof raw.output === "string" && raw.output ? raw.output : "",
-    cluster: str(raw.cluster, opt(process.env.MESH_CLUSTER_API) ?? DEFAULTS.cluster),
-    ipfs: str(raw.ipfs, opt(process.env.MESH_IPFS_API) ?? DEFAULTS.ipfs),
+    cluster: str(raw.cluster, env("OURO_CLUSTER_API", "MESH_CLUSTER_API") ?? DEFAULTS.cluster),
+    ipfs: str(raw.ipfs, env("OURO_IPFS_API", "MESH_IPFS_API") ?? DEFAULTS.ipfs),
     key: str(raw.key, DEFAULTS.key),
     naming,
     clusterUser: opt(raw.clusterUser) ?? opt(process.env.CLUSTER_USER),
@@ -72,4 +72,13 @@ function parseNaming(v: unknown): Naming | null {
     throw new Error('naming needs { "type": "hns" | "ens", "domain": "..." }');
   }
   return { type, domain };
+}
+
+/** Read the first non-empty env var, so the new OURO_ prefix wins over MESH_. */
+function env(...names: string[]): string | undefined {
+  for (const name of names) {
+    const value = opt(process.env[name]);
+    if (value) return value;
+  }
+  return undefined;
 }
