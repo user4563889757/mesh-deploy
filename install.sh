@@ -31,7 +31,23 @@ say() { printf '  %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 say "checking prerequisites"
-command -v docker >/dev/null || die "docker is required (https://docs.docker.com/engine/install/)"
+if ! command -v docker >/dev/null; then
+  say "docker is required; install it for this system:"
+  if command -v apt-get >/dev/null; then
+    say "  Debian/Ubuntu: curl -fsSL https://get.docker.com | sh"
+  elif command -v dnf >/dev/null; then
+    say "  Fedora/RHEL:   sudo dnf install docker-ce && sudo systemctl enable --now docker"
+  elif command -v pacman >/dev/null; then
+    say "  Arch:          sudo pacman -S docker docker-compose && sudo systemctl enable --now docker"
+  elif command -v zypper >/dev/null; then
+    say "  openSUSE:      sudo zypper install docker docker-compose && sudo systemctl enable --now docker"
+  elif command -v apk >/dev/null; then
+    say "  Alpine:        sudo apk add docker docker-cli-compose && sudo rc-update add docker"
+  else
+    say "  see https://docs.docker.com/engine/install/"
+  fi
+  die "install Docker, then re-run this script"
+fi
 if docker compose version >/dev/null 2>&1; then
   DC="docker compose"
 elif command -v docker-compose >/dev/null; then
