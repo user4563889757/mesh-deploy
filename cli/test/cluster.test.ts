@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -44,5 +44,21 @@ describe("addAndPin credentials", () => {
     const kubo = calls.find((c) => c.url.includes(":5001"));
     expect(cluster?.auth).toMatch(/^Basic /);
     expect(kubo?.auth).toBeNull();
+  });
+
+  it("includes symlinked files in the upload", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mesh-cluster-"));
+    await writeFile(join(dir, "index.html"), "<h1>site</h1>");
+    await symlink("index.html", join(dir, "linked.html"));
+
+    const names: string[] = [];
+    vi.stubGlobal("fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const form = init?.body as FormData;
+      for (const [, value] of form.entries()) names.push((value as File).name);
+      return new Response(JSON.stringify({ Hash: "bafybeigdyrzt" }), { status: 200 });
+    });
+
+    await addAndPin(config(), dir, () => {});
+    expect(names.some((n) => n.endsWith("/linked.html"))).toBe(true);
   });
 });

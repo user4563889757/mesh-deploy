@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { Config } from "./config.js";
 
@@ -15,6 +15,11 @@ async function walk(root: string, prefix = ""): Promise<string[]> {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) files.push(...(await walk(root, rel)));
     else if (entry.isFile()) files.push(rel);
+    else if (entry.isSymbolicLink()) {
+      // Follow links to files; skip linked directories so a loop cannot hang.
+      const target = await stat(join(root, rel)).catch(() => null);
+      if (target?.isFile()) files.push(rel);
+    }
   }
   return files;
 }
