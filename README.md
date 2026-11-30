@@ -38,8 +38,9 @@ irm https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.
 ```
 
 The installer checks Docker and the Compose v2 plugin, refuses to continue if
-port 80, 443, 4001 or 9094 is already taken, generates a cluster secret and a
-Yggdrasil keypair, then starts everything and waits for the gateway to answer.
+any port the stack publishes (443, 4001, 8080, 9094, 9096 and the gateway port)
+is already taken, generates a cluster secret and a Yggdrasil keypair, then
+starts everything and waits for the gateway to answer.
 
 Useful flags: `--dir <path>` (install location, default `./mesh-deploy`),
 `--port <n>` (public HTTP port, default 80), `--no-start`, `--secret <hex>`.
@@ -85,7 +86,7 @@ and use its public address, not a container-local one.
 ## Deploy a site
 
 ```sh
-npx ouro ./site --name docs.example
+npx ouro-publish ./site --name docs.example
 ```
 
 What it does:
@@ -107,7 +108,7 @@ node — no Docker or Go toolchain needed:
 MESH_CLUSTER_API=http://node.example:9094 \
 MESH_IPFS_API=http://node.example:5001 \
 CLUSTER_USER=mesh CLUSTER_PASSWORD=... \
-npx ouro ./site
+npx ouro-publish ./site
 ```
 
 Equivalent flags: `--cluster <url>`, `--ipfs <url>`. Precedence is
@@ -147,6 +148,24 @@ and `docker compose up -d caddy` to go back.
 
 `naming.type` is `hns` (Handshake via shoX) or `ens` (ethers.js). Without it the
 CLI stops after IPNS and prints the gateway URLs.
+
+`gateway` sets the host used in those printed links. When it is unset the CLI
+uses `http://127.0.0.1` plus `MESH_HTTP_PORT`, so a node on `:8081` prints
+`:8081` links without extra flags.
+
+The node stack reads `.env` (written by `install.sh`, never committed):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MESH_HTTP_PORT` | `80` | public gateway port; also the CLI's default link port |
+| `MESH_DOMAIN` | empty | domain for automatic HTTPS |
+| `MESH_STORAGE_MAX` | `50GB` | kubo repo soft ceiling |
+| `MESH_GC_INTERVAL` | `21600` | seconds between GC runs |
+| `CLUSTER_SECRET` | generated | shared cluster membership secret |
+| `CLUSTER_USER` / `CLUSTER_PASSWORD` | generated | cluster REST basic auth |
+
+The CLI also reads `OURO_CLUSTER_API`, `OURO_IPFS_API` and `OURO_GATEWAY`, and
+falls back to the legacy `MESH_CLUSTER_API`, `MESH_IPFS_API` and `MESH_GATEWAY`.
 
 ## Disk usage
 
@@ -259,8 +278,10 @@ Every image in the stack publishes arm64 builds (kubo, ipfs-cluster, caddy,
 yggdrasil), so a Pi 4/5 running 64-bit Raspberry Pi OS works with no changes:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh -s -- --port 8080
+curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh -s -- --port 8081
 ```
+
+Use `8081`, not `8080`: kubo's raw gateway already binds `127.0.0.1:8080`.
 
 A Pi on a home connection is usually behind CGNAT: peers can still reach you
 over Yggdrasil, but public HTTP needs a forwarded port or a tunnel. Set
