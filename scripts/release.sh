@@ -24,5 +24,5 @@ docker compose config -q
 
 git add -A
 git commit -q -m "Release v$ver"
-git tag -a "v$ver" -m "mesh-deploy v$ver"
+git tag -a "v$ver" -m "ouro v$ver"
 echo "tagged v$ver — push with: git push --follow-tags"
