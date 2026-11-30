@@ -12,12 +12,17 @@ interface Result {
   stderr: string;
 }
 
-function cli(args: string[], cwd: string): Promise<Result> {
+function cli(args: string[], cwd: string, env: NodeJS.ProcessEnv = {}): Promise<Result> {
   return new Promise((resolve) => {
-    execFile(process.execPath, [CLI, ...args], { cwd, timeout: 60_000 }, (err, stdout, stderr) => {
-      const code = err ? (typeof err.code === "number" ? err.code : 1) : 0;
-      resolve({ code, stdout, stderr });
-    });
+    execFile(
+      process.execPath,
+      [CLI, ...args],
+      { cwd, timeout: 60_000, env: { ...process.env, ...env } },
+      (err, stdout, stderr) => {
+        const code = err ? (typeof err.code === "number" ? err.code : 1) : 0;
+        resolve({ code, stdout, stderr });
+      },
+    );
   });
 }
 
@@ -57,5 +62,44 @@ describe("dry run", () => {
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("dry run: nothing changed");
     expect((await readdir(dir)).sort()).toEqual(before);
+  });
+});
+
+describe("--name", () => {
+  it("treats a bare domain as Handshake", async () => {
+    const dir = await site();
+    const r = await cli(["--dry-run", "--name", "docs.example", dir], dir);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("naming   hns:docs.example");
+  });
+
+  it("accepts an explicit ens: prefix", async () => {
+    const dir = await site();
+    const r = await cli(["--dry-run", "--name", "ens:docs.eth", dir], dir);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("naming   ens:docs.eth");
+  });
+
+  it("rejects an empty domain (exit 2)", async () => {
+    const dir = await site();
+    const r = await cli(["--dry-run", "--name", "ens:", dir], dir);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/--name needs hns\|ens/);
+  });
+});
+
+describe("gateway default", () => {
+  it("uses MESH_HTTP_PORT when set", async () => {
+    const dir = await site();
+    const r = await cli(["--dry-run", dir], dir, { MESH_HTTP_PORT: "8088" });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("gateway  http://127.0.0.1:8088");
+  });
+
+  it("falls back to port 80 when MESH_HTTP_PORT is unset", async () => {
+    const dir = await site();
+    const r = await cli(["--dry-run", dir], dir, { MESH_HTTP_PORT: "" });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("gateway  http://127.0.0.1\n");
   });
 });

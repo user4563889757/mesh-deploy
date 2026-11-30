@@ -14,6 +14,7 @@ export interface Config {
   output: string;
   cluster: string;
   ipfs: string;
+  gateway: string;
   key: string;
   naming: Naming | null;
   /** Optional basic-auth for the cluster REST API. */
@@ -48,6 +49,7 @@ export async function loadConfig(cwd: string, explicit?: string): Promise<Config
     output: typeof raw.output === "string" && raw.output ? raw.output : "",
     cluster: str(raw.cluster, env("OURO_CLUSTER_API", "MESH_CLUSTER_API") ?? DEFAULTS.cluster),
     ipfs: str(raw.ipfs, env("OURO_IPFS_API", "MESH_IPFS_API") ?? DEFAULTS.ipfs),
+    gateway: str(raw.gateway, env("OURO_GATEWAY", "MESH_GATEWAY") ?? defaultGateway()),
     key: str(raw.key, DEFAULTS.key),
     naming,
     clusterUser: opt(raw.clusterUser) ?? opt(process.env.CLUSTER_USER),
@@ -81,4 +83,11 @@ function env(...names: string[]): string | undefined {
     if (value) return value;
   }
   return undefined;
+}
+
+/** The node's public HTTP port decides the default links the CLI prints. */
+function defaultGateway(): string {
+  const port = env("OURO_HTTP_PORT", "MESH_HTTP_PORT");
+  if (!port || port === "80" || !/^\d+$/.test(port)) return "http://127.0.0.1";
+  return `http://127.0.0.1:${port}`;
 }

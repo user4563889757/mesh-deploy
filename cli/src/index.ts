@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
-import { loadConfig, type Config } from "./config.js";
+import { loadConfig, type Config, type Naming } from "./config.js";
 import { buildSite } from "./build.js";
 import { addAndPin } from "./cluster.js";
 import { publishIpns, ipnsGatewayUrl, ipfsGatewayUrl } from "./ipns.js";
@@ -14,10 +14,11 @@ interface Flags {
   config?: string;
   cluster?: string;
   ipfs?: string;
-  gateway: string;
+  gateway?: string;
   dryRun: boolean;
   publish: boolean;
   naming: boolean;
+  name?: Naming;
   help: boolean;
   version: boolean;
 }
@@ -29,9 +30,10 @@ Usage:
 
 Options:
   -c, --config <file>   config file (default: mesh.config.json)
-      --gateway <url>   gateway used for the printed links (default: http://127.0.0.1)
+      --gateway <url>   gateway used for the printed links (default: $OURO_GATEWAY, $MESH_HTTP_PORT or http://127.0.0.1)
       --cluster <url>   cluster REST API (default: $OURO_CLUSTER_API (or $MESH_CLUSTER_API) or http://127.0.0.1:9094)
       --ipfs <url>      kubo RPC API (default: $OURO_IPFS_API (or $MESH_IPFS_API) or http://127.0.0.1:5001)
+      --name <domain>   point a name at the CID: docs.example (Handshake) or ens:docs.eth
       --dry-run         show the plan, change nothing
       --no-publish      skip the IPNS publish step
       --no-name         skip the Handshake/ENS step
@@ -41,9 +43,21 @@ Options:
 Steps: build -> add and pin -> IPNS -> name (hns | ens)
 `;
 
+/**
+ * `--name docs.example` means Handshake; `--name ens:docs.eth` means ENS.
+ * The prefix is optional because Handshake is the project's default.
+ */
+function parseName(value: string): Naming {
+  const typed = value.startsWith("hns:") || value.startsWith("ens:");
+  const domain = (typed ? value.slice(4) : value).trim();
+  if (!domain || /\s/.test(domain)) {
+    throw new Error("--name needs hns|ens and a domain, e.g. --name hns:docs.example");
+  }
+  return { type: typed ? (value.startsWith("ens:") ? "ens" : "hns") : "hns", domain };
+}
+
 function parseArgs(argv: string[]): { flags: Flags; site?: string | undefined } {
   const flags: Flags = {
-    gateway: "http://127.0.0.1",
     dryRun: false,
     publish: true,
     naming: true,
@@ -67,6 +81,7 @@ function parseArgs(argv: string[]): { flags: Flags; site?: string | undefined } 
       case "--gateway": flags.gateway = next(); break;
       case "--cluster": flags.cluster = next(); break;
       case "--ipfs": flags.ipfs = next(); break;
+      case "--name": flags.name = parseName(next()); break;
       case "--dry-run": flags.dryRun = true; break;
       case "--no-publish": flags.publish = false; break;
       case "--no-name": flags.naming = false; break;
@@ -100,14 +115,17 @@ async function main(argv: string[]): Promise<number> {
     if (site) cfg = { ...cfg, site: resolve(cwd, site) };
     if (flags.cluster) cfg = { ...cfg, cluster: flags.cluster };
     if (flags.ipfs) cfg = { ...cfg, ipfs: flags.ipfs };
+    if (flags.name) cfg = { ...cfg, naming: flags.name };
   } catch (err) {
     console.error(`error: ${(err as Error).message}`);
     return 1;
   }
 
+  const gateway = flags.gateway ?? cfg.gateway;
   console.log(`site     ${cfg.site}`);
   console.log(`build    ${cfg.build ?? "(none)"}`);
   console.log(`cluster  ${cfg.cluster}`);
+  console.log(`gateway  ${gateway}`);
   if (flags.dryRun) {
     console.log(`naming   ${cfg.naming ? `${cfg.naming.type}:${cfg.naming.domain}` : "(none)"}`);
     console.log("\ndry run: nothing changed");
@@ -118,12 +136,12 @@ async function main(argv: string[]): Promise<number> {
     const built = await buildSite(cfg, log);
     const pinned = await addAndPin(cfg, built.dir, log);
     console.log(`\ncid      ${pinned.cid}  (${pinned.method})`);
-    console.log(`gateway  ${ipfsGatewayUrl(flags.gateway, pinned.cid)}`);
+    console.log(`gateway  ${ipfsGatewayUrl(gateway, pinned.cid)}`);
 
     if (!flags.publish) return 0;
     const ipns = await publishIpns(cfg, pinned.cid, log);
     console.log(`ipns     ${ipns.name}`);
-    console.log(`link     ${ipnsGatewayUrl(flags.gateway, ipns.name)}`);
+    console.log(`link     ${ipnsGatewayUrl(gateway, ipns.name)}`);
 
     if (!flags.naming || !cfg.naming) return 0;
     const name =

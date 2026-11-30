@@ -47,4 +47,25 @@ describe("loadConfig", () => {
     expect(cfg.cluster).toBe("http://file:9094");
     expect(cfg.key).toBe("site-key");
   });
+
+  it("derives the gateway from MESH_HTTP_PORT", async () => {
+    delete process.env.OURO_GATEWAY;
+    process.env.MESH_HTTP_PORT = "8088";
+    const cfg = await loadConfig(await makeDir());
+    expect(cfg.gateway).toBe("http://127.0.0.1:8088");
+  });
+
+  it("lets OURO_GATEWAY override host and port", async () => {
+    process.env.MESH_HTTP_PORT = "8088";
+    process.env.OURO_GATEWAY = "https://node.example";
+    const cfg = await loadConfig(await makeDir());
+    expect(cfg.gateway).toBe("https://node.example");
+  });
+
+  it("defaults the gateway to port 80", async () => {
+    delete process.env.MESH_HTTP_PORT;
+    delete process.env.OURO_GATEWAY;
+    const cfg = await loadConfig(await makeDir());
+    expect(cfg.gateway).toBe("http://127.0.0.1");
+  });
 });
