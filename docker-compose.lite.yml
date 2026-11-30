@@ -1,3 +1,5 @@
+# Project name is kept as mesh-deploy-lite so existing preview stacks keep their
+# containers and volumes. The product name is ouro.
 name: mesh-deploy-lite
 
 # Minimal single-machine stack: kubo + Caddy gateway (+ the gc sidecar).

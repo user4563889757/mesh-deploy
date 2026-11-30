@@ -22,8 +22,19 @@ No accounts, no API keys, no billing. A node is ~4 containers and a port.
 
 ## Run a node
 
+One line. Docker is the only prerequisite — if it is missing, the installer
+prints the exact command for your distribution, then you re-run the same line.
+
+Linux and macOS:
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.ps1 | iex
 ```
 
 The installer checks Docker and the Compose v2 plugin, refuses to continue if
@@ -74,7 +85,7 @@ and use its public address, not a container-local one.
 ## Deploy a site
 
 ```sh
-npx mesh-deploy ./site --name docs.example
+npx ouro ./site --name docs.example
 ```
 
 What it does:
@@ -96,7 +107,7 @@ node — no Docker or Go toolchain needed:
 MESH_CLUSTER_API=http://node.example:9094 \
 MESH_IPFS_API=http://node.example:5001 \
 CLUSTER_USER=mesh CLUSTER_PASSWORD=... \
-npx mesh-deploy ./site
+npx ouro ./site
 ```
 
 Equivalent flags: `--cluster <url>`, `--ipfs <url>`. Precedence is
@@ -163,7 +174,7 @@ docker-compose.yml   node stack (kubo, ipfs-cluster, caddy, yggdrasil)
 install.sh           one-line installer for a node
 caddy/Caddyfile      gateway: /healthz and /ipfs/*
 yggdrasil/           mesh config (generated on first start)
-cli/                 mesh-deploy CLI (TypeScript)
+cli/                 ouro CLI (TypeScript; also installs as `mesh-deploy`)
 scripts/join.sh      cluster membership helper (REST, no binaries)
 scripts/ledger.py    contribution ledger snapshots
 ```
