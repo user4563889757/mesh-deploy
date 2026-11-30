@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# mesh-deploy node installer. Usage:
-#   ./install.sh [--dir DIR] [--port 80] [--domain example.com] [--storage 20GB] [--join /ip4/IP/tcp/9096/p2p/ID] [--secret VALUE] [--no-start]
-#   ./install.sh [--dir DIR] [--port 80] [--domain example.com] [--secret VALUE] [--no-start]
+# ouro node installer. Run ./install.sh --help for the options.
 set -euo pipefail
 
 REPO_URL="${MESH_REPO_URL:-https://github.com/user4563889757/mesh-deploy.git}"
@@ -13,6 +11,21 @@ START=1
 STORAGE="50GB"
 JOIN=""
 
+usage() {
+  cat <<'USAGE'
+./install.sh [options]
+
+  --dir DIR          install location (default: .)
+  --port N           public HTTP port (default: 80)
+  --domain NAME      domain for automatic HTTPS (default: none, plain HTTP)
+  --storage SIZE     IPFS repo cap (default: 50GB)
+  --join MULTIADDR   join an existing cluster after start
+  --secret HEX       cluster secret (default: generated)
+  --no-start         prepare the host but do not start the stack
+  -h, --help         show this help
+USAGE
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) DIR="$2"; shift 2 ;;
@@ -22,7 +35,7 @@ while [ $# -gt 0 ]; do
     --storage) STORAGE="$2"; shift 2 ;;
     --join) JOIN="$2"; shift 2 ;;
     --no-start) START=0; shift ;;
-    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -58,8 +71,23 @@ fi
 docker info >/dev/null 2>&1 || die "docker daemon is not running or not reachable"
 say "docker ok"
 
-for p in 4001 9094 "$PORT"; do
-  if command -v ss >/dev/null && ss -ltn "sport = :$p" 2>/dev/null | grep -q LISTEN; then
+port_busy() {
+  local p="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn "sport = :$p" 2>/dev/null | grep -q LISTEN
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -an 2>/dev/null | grep -q "[.:]$p .*LISTEN"
+  else
+    return 1
+  fi
+}
+
+# These are the ports the stack always publishes. $PORT covers the gateway,
+# and 8080 is kubo's raw gateway (hence the conflict with --port 8080).
+for p in 443 4001 8080 9094 9096 "$PORT"; do
+  if port_busy "$p"; then
     die "port $p is already in use"
   fi
 done
@@ -144,6 +172,6 @@ ouro node ready.
   gateway   : http://127.0.0.1:$PORT/ipfs/<cid>/
 
 Next: point the CLI at this node with mesh.config.json, then
-  npx ouro ./site
+  npx ouro-publish ./site
 
 TIP
