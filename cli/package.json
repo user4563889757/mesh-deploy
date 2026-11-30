@@ -1,21 +1,38 @@
 {
-  "name": "ouro",
+  "name": "ouro-publish",
   "version": "0.1.0",
   "description": "Publish static sites to a swarm of volunteer IPFS nodes",
   "license": "MIT",
   "type": "module",
   "bin": {
+    "ouro-publish": "dist/index.js",
     "ouro": "dist/index.js",
     "mesh-deploy": "dist/index.js"
   },
   "files": [
     "dist"
   ],
+  "keywords": [
+    "ipfs",
+    "ipns",
+    "static-site",
+    "p2p",
+    "handshake",
+    "ens"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/user4563889757/mesh-deploy.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/user4563889757/mesh-deploy#readme",
+  "bugs": "https://github.com/user4563889757/mesh-deploy/issues",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run build",
     "start": "node dist/index.js",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json --noEmit",

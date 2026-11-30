@@ -71,7 +71,7 @@ footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--lin
 <p class="lede">ouro builds a static site, pins it to a volunteer IPFS cluster, prints the CID and publishes an IPNS name. No account, no origin server, no single machine to keep online.</p>
 </div>
 <aside class="term" aria-label="Example deploy output">
-<div class="bar"><i></i>npx ouro ./site</div>
+<div class="bar"><i></i>npx ouro-publish ./site</div>
 <ol>
 <li><b>cid</b><span>bafybeiaouro7f3kq2xwv5mzj4h6s2pynrldtuq</span></li>
 <li><b>ipns</b><span>k51qzi5uqu5djw8wd9xw7rvflwxi9q8jlzirl1wdic</span></li>
@@ -93,7 +93,7 @@ footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--lin
 </li>
 <li>
 <h3>Deploy a site</h3>
-<code>npx ouro ./site</code>
+<code>npx ouro-publish ./site</code>
 <p>Builds the directory, adds and pins through the cluster REST API, prints the CID, publishes IPNS. Works from any machine with <code>--cluster</code> or <code>OURO_CLUSTER_API</code>.</p>
 </li>
 <li>
