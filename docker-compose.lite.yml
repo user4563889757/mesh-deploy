@@ -13,7 +13,7 @@ name: mesh-deploy-lite
 
 services:
   ipfs:
-    image: ipfs/kubo:latest
+    image: ipfs/kubo:v0.43.2
     restart: unless-stopped
     environment:
       IPFS_PROFILE: server
@@ -30,7 +30,7 @@ services:
       retries: 10
 
   gc:
-    image: ipfs/kubo:latest
+    image: ipfs/kubo:v0.43.2
     restart: unless-stopped
     depends_on:
       ipfs:
@@ -50,7 +50,7 @@ services:
         done
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9
     restart: unless-stopped
     depends_on:
       ipfs:

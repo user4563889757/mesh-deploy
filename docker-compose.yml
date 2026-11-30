@@ -2,10 +2,11 @@ name: mesh-deploy
 
 # Volunteer node: IPFS (kubo) + ipfs-cluster + Caddy gateway + Yggdrasil mesh.
 # Everything binds to localhost except the public gateway and the P2P ports.
+# Images are pinned to the versions tested together; bump them deliberately.
 
 services:
   ipfs:
-    image: ipfs/kubo:latest
+    image: ipfs/kubo:v0.43.2
     restart: unless-stopped
     environment:
       IPFS_PROFILE: server
@@ -25,7 +26,7 @@ services:
   # Keeps the repo from growing without bound: sets Datastore.StorageMax and
   # runs `repo gc` on an interval. Pinned content (cluster pins) is never removed.
   gc:
-    image: ipfs/kubo:latest
+    image: ipfs/kubo:v0.43.2
     restart: unless-stopped
     depends_on:
       ipfs:
@@ -45,7 +46,7 @@ services:
         done
 
   cluster:
-    image: ipfs/ipfs-cluster:latest
+    image: ipfs/ipfs-cluster:v1.1.6
     restart: unless-stopped
     depends_on:
       ipfs:
@@ -71,7 +72,7 @@ services:
       retries: 10
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9
     restart: unless-stopped
     depends_on:
       ipfs:
@@ -88,7 +89,8 @@ services:
       - "443:443/udp"
 
   yggdrasil:
-    image: ghcr.io/yggdrasil-network/yggdrasil-go:latest
+    image: ghcr.io/yggdrasil-network/yggdrasil-go:v0.5.15
+    profiles: ["yggdrasil"]
     restart: unless-stopped
     command: ["sh", "-c", "grep -q '^PrivateKey' /etc/yggdrasil/yggdrasil.conf || yggdrasil -genconf > /etc/yggdrasil/yggdrasil.conf; exec yggdrasil -useconffile /etc/yggdrasil/yggdrasil.conf"]
     volumes:

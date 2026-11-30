@@ -3,6 +3,7 @@
 set -euo pipefail
 
 REPO_URL="${MESH_REPO_URL:-https://github.com/user4563889757/mesh-deploy.git}"
+REPO_REF="${MESH_REPO_REF:-master}"
 DIR="."
 PORT=80
 SECRET="${CLUSTER_SECRET:-}"
@@ -23,6 +24,8 @@ usage() {
   --secret HEX       cluster secret (default: generated)
   --no-start         prepare the host but do not start the stack
   -h, --help         show this help
+
+Environment: MESH_REPO_REF=<tag> installs a release instead of master.
 USAGE
 }
 
@@ -98,7 +101,7 @@ cd "$DIR"
 if [ ! -f docker-compose.yml ]; then
   command -v git >/dev/null || die "git is required to fetch mesh-deploy"
   say "fetching mesh-deploy into $(pwd)"
-  git clone --depth 1 "$REPO_URL" . >/dev/null 2>&1 || die "clone failed: $REPO_URL"
+  git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" . >/dev/null 2>&1 || die "clone failed: $REPO_URL ($REPO_REF)"
 fi
 
 if [ -z "$SECRET" ]; then
@@ -125,15 +128,22 @@ fi
 mkdir -p yggdrasil
 if [ ! -s yggdrasil/yggdrasil.conf ]; then
   say "generating yggdrasil config"
-  docker run --rm ghcr.io/yggdrasil-network/yggdrasil-go:latest \
+  docker run --rm ghcr.io/yggdrasil-network/yggdrasil-go:v0.5.15 \
     -genconf > yggdrasil/yggdrasil.conf 2>/dev/null \
     || die "yggdrasil genconf failed"
 fi
 say "yggdrasil config ready"
 
 if [ "$START" -eq 1 ]; then
+  # Yggdrasil needs /dev/net/tun; Docker Desktop on macOS and Windows has none.
+  PROFILES=()
+  if [ "$(uname -s)" = "Linux" ] && [ -c /dev/net/tun ]; then
+    PROFILES=(--profile yggdrasil)
+  else
+    say "yggdrasil disabled: no TUN device on this host"
+  fi
   say "starting services (first pull can take a few minutes)"
-  $DC up -d
+  $DC ${PROFILES[@]+"${PROFILES[@]}"} up -d
 
   say "waiting for the gateway"
   ok=0
