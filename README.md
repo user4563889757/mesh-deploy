@@ -40,16 +40,19 @@ irm https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.
 The installer checks Docker and the Compose v2 plugin, refuses to continue if
 any port the stack publishes (443, 4001, 8080, 9094, 9096 and the gateway port)
 is already taken, generates a cluster secret and a Yggdrasil keypair, then
-starts everything and waits for the gateway to answer.
+starts everything and waits for the gateway to answer. The Yggdrasil container
+starts only on Linux hosts with `/dev/net/tun`; the rest of the stack runs
+anywhere Docker does.
 
 Useful flags: `--dir <path>` (install location, default `./mesh-deploy`),
 `--port <n>` (public HTTP port, default 80), `--no-start`, `--secret <hex>`.
+Set `MESH_REPO_REF=v0.2.0` to install a tagged release instead of `master`.
 
 Once it is up:
 
 ```sh
 docker compose ps
-docker compose logs -f ipfs-cluster
+docker compose logs -f cluster
 docker compose exec cluster ipfs-cluster-ctl peers ls
 curl http://127.0.0.1/healthz
 ```
@@ -264,6 +267,10 @@ Desktop's WSL integration enabled, or in Git Bash with Docker Desktop:
 wsl --install -d Ubuntu
 wsl -d Ubuntu -- bash -lc "curl -fsSL https://raw.githubusercontent.com/user4563889757/mesh-deploy/master/install.sh | sh"
 ```
+
+`install.ps1` runs on Docker Desktop without WSL: it writes `.env`, starts the
+core stack, enables cluster REST auth and waits for the gateway. It does not
+start Yggdrasil, because Docker Desktop has no `/dev/net/tun`.
 
 The CLI runs natively on Windows (Node 20+), and does not need Docker:
 
