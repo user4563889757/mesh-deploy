@@ -20,7 +20,15 @@ bad() { fails=$((fails + 1)); say "$1" "$2"; }
 
 if command -v docker >/dev/null 2>&1; then
   running=$(docker compose ps --status running --format '{{.Service}}' 2>/dev/null | tr '\n' ' ')
-  say "containers" "${running:-none running}"
+  missing=""
+  for svc in ipfs caddy cluster gc; do
+    printf '%s\n' "$running" | grep -qw "$svc" || missing="$missing $svc"
+  done
+  if [ -n "$missing" ]; then
+    bad "containers" "missing:${missing} (run: docker compose up -d)"
+  else
+    say "containers" "$running"
+  fi
 else
   bad "containers" "docker not found"
 fi
