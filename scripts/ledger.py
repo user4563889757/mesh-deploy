@@ -8,18 +8,61 @@ carrying the mesh over time.
 usage: ledger.py [snapshot|report|match] [--api URL] [--file PATH] [--targets PATH]
 """
 import argparse
+import base64
 import json
 import os
 import sys
 import time
 import urllib.request
 
-DEFAULT_API = os.environ.get("MESH_CLUSTER_API", "http://127.0.0.1:9094")
+DEFAULT_API = "http://127.0.0.1:9094"
 DEFAULT_FILE = os.path.join("ledger", "ledger.jsonl")
 
 
+def parse_env_file(text):
+    """KEY=VALUE lines, ignoring comments, blanks and anything malformed."""
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+def load_env(path=".env"):
+    """Fill the process environment from .env without overriding what is set."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            values = parse_env_file(fh.read())
+    except FileNotFoundError:
+        return
+    for key, value in values.items():
+        os.environ.setdefault(key, value)
+
+
+def cluster_api():
+    return os.environ.get("OURO_CLUSTER_API") or os.environ.get("MESH_CLUSTER_API") or DEFAULT_API
+
+
+def auth_header():
+    """Basic auth for the cluster REST API, matching scripts/cluster-auth.sh."""
+    user = os.environ.get("CLUSTER_USER", "")
+    password = os.environ.get("CLUSTER_PASSWORD", "")
+    if not user or not password:
+        return {}
+    token = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
+    return {"Authorization": f"Basic {token}"}
+
+
+def open_url(url):
+    request = urllib.request.Request(url, headers=auth_header())
+    return urllib.request.urlopen(request, timeout=10)
+
+
 def get_json(url):
-    with urllib.request.urlopen(url, timeout=10) as res:
+    with open_url(url) as res:
         return json.loads(res.read().decode())
 
 
@@ -27,7 +70,7 @@ def fetch_pins(api):
     """The /pins endpoint streams newline-delimited JSON, not an array."""
     pins, offset = [], 0
     while True:
-        with urllib.request.urlopen(f"{api}/pins?limit=100&offset={offset}", timeout=10) as res:
+        with open_url(f"{api}/pins?limit=100&offset={offset}") as res:
             body = res.read().decode()
         page = [json.loads(line) for line in body.splitlines() if line.strip().startswith("{")]
         if not page:
@@ -144,17 +187,19 @@ def last_snapshot(path):
 
 
 def main(argv):
+    load_env()
     parser = argparse.ArgumentParser(description="cluster contribution ledger")
     parser.add_argument("command", nargs="?", default="snapshot", choices=["snapshot", "report", "match"])
-    parser.add_argument("--api", default=DEFAULT_API)
+    parser.add_argument("--api", default=None, help=f"cluster REST API (default: {DEFAULT_API})")
     parser.add_argument("--file", default=DEFAULT_FILE)
     parser.add_argument("--targets", default=os.path.join("ledger", "targets.json"))
     args = parser.parse_args(argv)
+    api = (args.api or cluster_api()).rstrip("/")
     if args.command == "snapshot":
-        snapshot(args.api.rstrip("/"), args.file)
+        snapshot(api, args.file)
         return 0
     if args.command == "match":
-        return run_match(args.api.rstrip("/"), args.file, args.targets)
+        return run_match(api, args.file, args.targets)
     return report(args.file)
 
 

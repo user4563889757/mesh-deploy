@@ -16,6 +16,9 @@ shellcheck install.sh scripts/*.sh
 step "python syntax"
 python3 -m py_compile scripts/ledger.py
 
+step "python tests"
+python3 -m unittest discover -s scripts -p 'test_*.py'
+
 step "compose config"
 docker compose config -q
 docker compose -f docker-compose.lite.yml config -q
