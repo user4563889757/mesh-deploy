@@ -87,7 +87,9 @@ foreach ($i in 1..60) {
     $r = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/healthz" -UseBasicParsing -TimeoutSec 3
     if ($r.StatusCode -eq 200) { $ok = $true; break }
   } catch {
-    if ($_.Exception.Response.StatusCode.value__ -eq 308) { $ok = $true; break }
+    $code = 0
+    if ($_.Exception.Response) { $code = $_.Exception.Response.StatusCode.value__ }
+    if ($code -eq 308) { $ok = $true; break }
   }
   Start-Sleep -Seconds 2
 }
