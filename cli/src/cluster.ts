@@ -52,11 +52,11 @@ function authHeader(cfg: Config): Record<string, string> {
   return { authorization: `Basic ${token}` };
 }
 
-async function post(url: string, form: FormData, cfg: Config): Promise<string> {
+async function post(url: string, form: FormData, headers: Record<string, string>): Promise<string> {
   const res = await fetch(url, {
     method: "POST",
     body: form,
-    headers: authHeader(cfg),
+    headers,
     signal: AbortSignal.timeout(600_000),
   });
   const text = await res.text();
@@ -68,7 +68,7 @@ async function post(url: string, form: FormData, cfg: Config): Promise<string> {
 async function addToCluster(cfg: Config, dir: string, log: (m: string) => void): Promise<Pinned> {
   log(`pinning via cluster ${cfg.cluster}`);
   const url = `${cfg.cluster.replace(/\/+$/, "")}/add?recursive=true&quieter=true&name=ouro`;
-  const cid = lastCid(await post(url, await formFor(dir), cfg));
+  const cid = lastCid(await post(url, await formFor(dir), authHeader(cfg)));
   if (!cid) throw new Error("cluster add returned no CID");
   return { cid, method: "cluster" };
 }
@@ -77,7 +77,7 @@ async function addToCluster(cfg: Config, dir: string, log: (m: string) => void):
 async function addToKubo(cfg: Config, dir: string, log: (m: string) => void): Promise<Pinned> {
   log(`adding via kubo ${cfg.ipfs}`);
   const url = `${cfg.ipfs.replace(/\/+$/, "")}/api/v0/add?recursive=true&pin=true&quieter=true`;
-  const cid = lastCid(await post(url, await formFor(dir), cfg));
+  const cid = lastCid(await post(url, await formFor(dir), {}));
   if (!cid) throw new Error("ipfs add returned no CID");
   return { cid, method: "kubo" };
 }
